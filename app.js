@@ -3,7 +3,7 @@ const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="ht
 let db={whatsapp:"201000000000",hero:[],products:[]},cart=[],cat="",taps=0;
 
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(window._t);window._t=setTimeout(()=>t.style.display="none",1600)}
-function openSheet(id){if(id==="cartSheet")renderCart();document.getElementById(id).classList.add("open")}
+function openSheet(id){if(id==="cartSheet")renderCart();if(id==="adminSheet")renderAdminList();document.getElementById(id).classList.add("open")}
 function closeSheet(id){document.getElementById(id).classList.remove("open")}
 function bgClose(e,id){if(e.target.id===id)closeSheet(id)}
 function brandTap(){taps++;if(taps>=5){taps=0;if(prompt("الرقم السري")===PIN)openSheet("adminSheet")}}
@@ -11,11 +11,14 @@ function fixImg(el){if(el.dataset.f)return;el.dataset.f=1;el.src=SVG}
 
 async function init(){
   try{const r=await fetch("./products.json?v="+Date.now(),{cache:"no-store"});if(r.ok)db=await r.json()}catch{}
-  const saved=JSON.parse(localStorage.getItem(KEY)||"null");
-  if(saved?.products?.length)db=saved;
+  try{
+    const saved=JSON.parse(localStorage.getItem(KEY)||"null");
+    if(saved&&Array.isArray(saved.products)&&saved.products.length)db=saved;
+  }catch{}
   document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
-  renderHero();render();
+  renderHero();render();renderAdminList();
 }
+function saveDB(){localStorage.setItem(KEY,JSON.stringify(db));render();renderAdminList()}
 function setCat(c){cat=c;render()}
 function openCats(){
   const cats=[...new Set(db.products.map(p=>p.category))];
@@ -46,17 +49,54 @@ function sendWA(){
   const msg=["طلب - hykaya store","الاسم: "+cName.value,"العنوان: "+cAddr.value,"الهاتف: "+cPhone.value,...lines].join("\n");
   open("https://wa.me/"+db.whatsapp+"?text="+encodeURIComponent(msg),"_blank");
 }
-function addProd(){
+function addProd(keepOpen=false){
   const title=pTitle.value.trim(),price=Number(pPrice.value);
   if(!title||!price)return toast("أكمل الاسم والسعر");
   const specs={};
   pSpecs.value.split("\n").forEach(l=>{const[k,...r]=l.split(":");if(k&&r.length)specs[k.trim()]=r.join(":").trim()});
   const img=(pImg.value.trim()||"images/golon-rx-bt89sq.jpg");
-  db.products.unshift({id:Date.now(),title,price,category:pCat.value||"عام",images:[img],specs,desc:""});
-  localStorage.setItem(KEY,JSON.stringify(db));
-  render();
-  closeSheet("adminSheet");
+  db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category:pCat.value||"عام",images:[img],specs,desc:""});
+  saveDB();
+  pTitle.value="";pPrice.value="";pImg.value="";pSpecs.value="";
+  if(!keepOpen)closeSheet("adminSheet");
   toast("اتحفظ ("+db.products.length+" منتجات)");
+}
+function addBulk(){
+  const box=document.getElementById("pBulk");
+  if(!box)return;
+  const lines=box.value.split("\n").map(s=>s.trim()).filter(Boolean);
+  if(!lines.length)return toast("اكتب سطور الأول");
+  let added=0;
+  lines.forEach((line,i)=>{
+    const[title,price,catName,img]=line.split("|").map(x=>(x||"").trim());
+    if(!title||!Number(price))return;
+    db.products.unshift({id:Date.now()+i,title,price:Number(price),category:catName||pCat.value||"عام",images:[img||"images/golon-rx-bt89sq.jpg"],specs:{},desc:""});
+    added++;
+  });
+  if(!added)return toast("صيغة السطور غير صحيحة");
+  box.value="";
+  saveDB();
+  toast("تمت إضافة "+added+" منتج");
+}
+function deleteProd(id){
+  db.products=db.products.filter(p=>p.id!==id);
+  cart=cart.filter(c=>c.id!==id);
+  document.getElementById("cartCount").textContent=cart.reduce((s,x)=>s+x.qty,0);
+  saveDB();
+  toast("اتحذف");
+}
+function renderAdminList(){
+  const list=Array.isArray(db.products)?db.products:[];
+  const cnt=document.getElementById("adminCount");
+  const box=document.getElementById("adminList");
+  if(cnt)cnt.textContent=list.length;
+  if(!box)return;
+  box.innerHTML=list.map(p=>`<div class="row" style="gap:8px;align-items:center"><div style="flex:1"><b>${p.title}</b><br><small>${p.category} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد منتجات</p>";
+}
+async function resetSession(){
+  localStorage.removeItem(KEY);
+  try{const r=await fetch("./products.json?v="+Date.now(),{cache:"no-store"});if(r.ok)db=await r.json()}catch{}
+  renderHero();saveDB();toast("تم التصفير");
 }
 function downloadJSON(){
   const saved=JSON.parse(localStorage.getItem(KEY)||"null");
