@@ -35,7 +35,8 @@
       <h3>إدارة المنتجات (<span id="adminCount">0</span>)</h3>
       <input id="pTitle" placeholder="اسم المنتج">
       <input id="pPrice" type="number" placeholder="السعر" style="margin-top:6px">
-      <input id="pCat" placeholder="المصنف" value="الراديوهات" style="margin-top:6px">
+      <input id="pCat" list="catOptions" placeholder="المصنف" value="الراديوهات" style="margin-top:6px">
+      <datalist id="catOptions"></datalist>
       <input id="pImg" placeholder="مسار الصورة مثل images/golon-rx-bt89sq.jpg" style="margin-top:6px">
       <textarea id="pSpecs" rows="2" placeholder="مفتاح: قيمة (كل سطر مواصفة)" style="margin-top:6px"></textarea>
       <div style="display:flex;gap:6px;margin-top:8px">
@@ -44,7 +45,15 @@
       </div>
       <textarea id="pBulk" rows="3" placeholder="إضافة سريعة (سطر لكل منتج): الاسم | السعر | المصنف | images/x.jpg" style="margin-top:8px"></textarea>
       <button style="width:100%;margin-top:6px" onclick="addBulk()">إضافة الكل من السطور</button>
-      <div style="display:flex;gap:6px;margin-top:8px">
+
+      <h4 style="margin:14px 0 6px">إدارة المصنفات</h4>
+      <div style="display:flex;gap:6px">
+        <input id="newCatName" placeholder="اسم مصنف جديد" style="flex:1">
+        <button class="pri" onclick="addCategory()">إضافة</button>
+      </div>
+      <div id="catAdminList" style="margin-top:8px"></div>
+
+      <div style="display:flex;gap:6px;margin-top:10px">
         <button style="flex:1" onclick="downloadJSON()">تحميل products.json</button>
         <button style="flex:1" onclick="resetSession()">تصفير الجلسة</button>
       </div>
