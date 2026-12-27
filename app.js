@@ -46,49 +46,30 @@ function sendWA(){
   const msg=["طلب - hykaya store","الاسم: "+cName.value,"العنوان: "+cAddr.value,"الهاتف: "+cPhone.value,...lines].join("\n");
   open("https://wa.me/"+db.whatsapp+"?text="+encodeURIComponent(msg),"_blank");
 }
-function addProd(silent){
-  const title=pTitle.value.trim(),price=Number(pPrice.value);if(!title||!price){toast("أكمل الاسم والسعر");return false}
-  const specs={};pSpecs.value.split("\n").forEach(l=>{const[k,...r]=l.split(":");if(k&&r.length)specs[k.trim()]=r.join(":").trim()});
-  db.products.unshift({id:Date.now(),title,price,category:pCat.value||"عام",images:[pImg.value.trim()||"images/golon-rx-bt89sq.jpg"],specs,desc:""});
-  localStorage.setItem(KEY,JSON.stringify(db));render();if(!silent){closeSheet("adminSheet");toast("تمت الإضافة")}return true;
+function addProd(){
+  const title=pTitle.value.trim(),price=Number(pPrice.value);
+  if(!title||!price)return toast("أكمل الاسم والسعر");
+  const specs={};
+  pSpecs.value.split("\n").forEach(l=>{const[k,...r]=l.split(":");if(k&&r.length)specs[k.trim()]=r.join(":").trim()});
+  const img=(pImg.value.trim()||"images/golon-rx-bt89sq.jpg");
+  db.products.unshift({id:Date.now(),title,price,category:pCat.value||"عام",images:[img],specs,desc:""});
+  localStorage.setItem(KEY,JSON.stringify(db));
+  render();
+  closeSheet("adminSheet");
+  toast("اتحفظ ("+db.products.length+" منتجات)");
 }
 function downloadJSON(){
-  const b=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="products.json";a.click();
-}
-async function ghPut(path,contentB64,message){
-  const tok=(sessionStorage.getItem("gh_tok")||prompt("الصق GitHub Token")||"").trim();
-  if(!tok){toast("مفيش توكن");return false}
-  sessionStorage.setItem("gh_tok",tok);
-  const url=`https://api.github.com/repos/hykaya69-cell/Hykaya/contents/${path}`;
-  const hdr={Authorization:`Bearer ${tok}`,"Content-Type":"application/json"};
-  let sha;
-  try{const g=await fetch(url,{headers:hdr});if(g.ok)sha=(await g.json()).sha}catch{}
-  const r=await fetch(url,{method:"PUT",headers:hdr,body:JSON.stringify({message,content:contentB64,...(sha?{sha}:{})})});
-  return r.ok;
-}
-async function publishStore(){
-  const txt=JSON.stringify(db,null,2);
-  const bytes=new TextEncoder().encode(txt);
-  let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));
-  const ok=await ghPut("products.json",btoa(bin),"update products.json from admin");
-  toast(ok?"اتنشر للجميع":"فشل النشر — راجع التوكن");
-}
-async function uploadImgAndPublish(){
-  const f=document.getElementById("pFile")?.files?.[0];
-  if(f){
-    const path="images/"+f.name.replace(/\s+/g,"-").toLowerCase();
-    const b64=await new Promise((res,rej)=>{
-      const r=new FileReader();
-      r.onload=()=>res(String(r.result).split(",")[1]||"");
-      r.onerror=rej;
-      r.readAsDataURL(f);
-    });
-    const imgOk=await ghPut(path,b64,"upload "+path);
-    if(!imgOk)return toast("فشل رفع الصورة");
-    document.getElementById("pImg").value=path;
-  }
-  if(pTitle.value.trim()&&Number(pPrice.value)&&!addProd(true))return;
-  await publishStore();
-  closeSheet("adminSheet");
+  const saved=JSON.parse(localStorage.getItem(KEY)||"null");
+  const data=saved?.products?.length?saved:db;
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="products.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  toast("تم تحميل "+data.products.length+" منتج");
 }
 init();
