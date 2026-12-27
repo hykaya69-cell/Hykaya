@@ -36,11 +36,12 @@
       <input id="pTitle" placeholder="اسم المنتج">
       <input id="pPrice" type="number" placeholder="السعر" style="margin-top:6px">
       <input id="pCat" placeholder="المصنف" value="الراديوهات" style="margin-top:6px">
-      <input id="pImg" placeholder="مسار الصورة مثل images/golon-rx-bt89sq.jpg" style="margin-top:6px">
+      <input type="file" id="pFile" accept="image/*" style="margin-top:6px">
+      <input id="pImg" placeholder="أو مسار الصورة مثل images/golon-rx-bt89sq.jpg" style="margin-top:6px">
       <textarea id="pSpecs" rows="3" placeholder="مفتاح: قيمة (كل سطر مواصفة)" style="margin-top:6px"></textarea>
       <button class="pri" style="width:100%;margin-top:8px" onclick="addProd()">حفظ في الجلسة</button>
       <button style="width:100%;margin-top:6px" onclick="downloadJSON()">تحميل products.json محدث</button>
-      <button class="wa" style="width:100%;margin-top:6px" onclick="publishStore()">نشر مباشر على GitHub</button>
+      <button class="wa" style="width:100%;margin-top:6px" onclick="uploadImgAndPublish()">رفع الصورة ونشر على GitHub</button>
     </div>
   </div>
 
