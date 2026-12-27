@@ -1,0 +1,27 @@
+{
+  "whatsapp": "201000000000",
+  "hero": [
+    {
+      "title": "راديو كلاسيكي GOLON RX-BT89SQ",
+      "sub": "FM / AM / SW1-2 + USB + TF + بلوتوث TWS",
+      "cat": "الراديوهات",
+      "img": "images/golon-rx-bt89sq.jpg"
+    }
+  ],
+  "products": [
+    {
+      "id": 9,
+      "title": "راديو كلاسيكي GOLON RX-BT89SQ",
+      "price": 850,
+      "category": "الراديوهات",
+      "images": ["images/golon-rx-bt89sq.jpg"],
+      "specs": {
+        "الموديل": "RX-BT89SQ",
+        "الموجات": "FM / AM / SW1-2",
+        "التشغيل": "USB / TF / BT / TWS",
+        "الإضافات": "أنتينا خارجية وحزام حمل"
+      },
+      "desc": "راديو كلاسيكي بتصميم خشبي مناسب للبيت والرحلات."
+    }
+  ]
+}

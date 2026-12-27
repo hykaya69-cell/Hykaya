@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>hykaya store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="top">
+      <div class="brand" onclick="brandTap()"><div class="logo">HM</div><div>hykaya store</div></div>
+      <button class="pri" onclick="openSheet('cartSheet')">السلة (<span id="cartCount">0</span>)</button>
+    </div>
+    <input id="q" placeholder="ابحث عن منتج أو مواصفات..." oninput="render()">
+  </header>
+
+  <section class="hero" id="hero"></section>
+  <main class="grid" id="grid"></main>
+
+  <div class="backdrop" id="detailSheet" onclick="bgClose(event,'detailSheet')"><div class="sheet" id="detailBody"></div></div>
+  <div class="backdrop" id="catsSheet" onclick="bgClose(event,'catsSheet')"><div class="sheet" id="catsBody"></div></div>
+  <div class="backdrop" id="cartSheet" onclick="bgClose(event,'cartSheet')">
+    <div class="sheet">
+      <h3>السلة</h3>
+      <div id="cartBody"></div>
+      <input id="cName" placeholder="الاسم الثلاثي" style="margin-top:8px">
+      <input id="cAddr" placeholder="العنوان" style="margin-top:6px">
+      <input id="cPhone" placeholder="رقم التواصل" style="margin-top:6px">
+      <button class="wa" style="width:100%;margin-top:10px" onclick="sendWA()">إرسال على واتساب</button>
+    </div>
+  </div>
+  <div class="backdrop" id="adminSheet" onclick="bgClose(event,'adminSheet')">
+    <div class="sheet">
+      <h3>إضافة منتج سريع</h3>
+      <input id="pTitle" placeholder="اسم المنتج">
+      <input id="pPrice" type="number" placeholder="السعر" style="margin-top:6px">
+      <input id="pCat" placeholder="المصنف" value="الراديوهات" style="margin-top:6px">
+      <input id="pImg" placeholder="مسار الصورة مثل images/golon-rx-bt89sq.jpg" style="margin-top:6px">
+      <textarea id="pSpecs" rows="3" placeholder="مفتاح: قيمة (كل سطر مواصفة)" style="margin-top:6px"></textarea>
+      <button class="pri" style="width:100%;margin-top:8px" onclick="addProd()">حفظ في الجلسة</button>
+      <button style="width:100%;margin-top:6px" onclick="downloadJSON()">تحميل products.json محدث</button>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button onclick="setCat('')">الرئيسية</button>
+    <button onclick="openCats()">المصنفات</button>
+    <a id="waLink" href="#" target="_blank" style="text-align:center;padding:8px;text-decoration:none;color:#16a34a;font-weight:700">واتساب</a>
+  </nav>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
