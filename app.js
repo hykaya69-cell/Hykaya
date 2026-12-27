@@ -55,4 +55,22 @@ function addProd(){
 function downloadJSON(){
   const b=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="products.json";a.click();
 }
+async function ghPut(path,contentB64,message){
+  const tok=(sessionStorage.getItem("gh_tok")||prompt("الصق GitHub Token")||"").trim();
+  if(!tok){toast("مفيش توكن");return false}
+  sessionStorage.setItem("gh_tok",tok);
+  const url=`https://api.github.com/repos/hykaya69-cell/Hykaya/contents/${path}`;
+  const hdr={Authorization:`Bearer ${tok}`,"Content-Type":"application/json"};
+  let sha;
+  try{const g=await fetch(url,{headers:hdr});if(g.ok)sha=(await g.json()).sha}catch{}
+  const r=await fetch(url,{method:"PUT",headers:hdr,body:JSON.stringify({message,content:contentB64,...(sha?{sha}:{})})});
+  return r.ok;
+}
+async function publishStore(){
+  const txt=JSON.stringify(db,null,2);
+  const bytes=new TextEncoder().encode(txt);
+  let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));
+  const ok=await ghPut("products.json",btoa(bin),"update products.json from admin");
+  toast(ok?"اتنشر للجميع":"فشل النشر — راجع التوكن");
+}
 init();
