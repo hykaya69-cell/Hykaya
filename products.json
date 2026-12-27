@@ -10,6 +10,19 @@
   ],
   "products": [
     {
+      "id": 1798413124363,
+      "title": "🔥🔊 CRASH X-BOOM 10100 🔊🔥",
+      "price": 4999,
+      "category": "صبات",
+      "images": [
+        "images/sub.jpg"
+      ],
+      "specs": {
+        "💰 السعر": "4999 جنيه بس! 🔥"
+      },
+      "desc": ""
+    },
+    {
       "id": 1798407309930,
       "title": "تتت",
       "price": 1300,
