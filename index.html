@@ -32,14 +32,23 @@
   </div>
   <div class="backdrop" id="adminSheet" onclick="bgClose(event,'adminSheet')">
     <div class="sheet">
-      <h3>إضافة منتج سريع</h3>
+      <h3>إدارة المنتجات (<span id="adminCount">0</span>)</h3>
       <input id="pTitle" placeholder="اسم المنتج">
       <input id="pPrice" type="number" placeholder="السعر" style="margin-top:6px">
       <input id="pCat" placeholder="المصنف" value="الراديوهات" style="margin-top:6px">
       <input id="pImg" placeholder="مسار الصورة مثل images/golon-rx-bt89sq.jpg" style="margin-top:6px">
-      <textarea id="pSpecs" rows="3" placeholder="مفتاح: قيمة (كل سطر مواصفة)" style="margin-top:6px"></textarea>
-      <button class="pri" style="width:100%;margin-top:8px" onclick="addProd()">حفظ في الجلسة</button>
-      <button style="width:100%;margin-top:6px" onclick="downloadJSON()">تحميل products.json محدث</button>
+      <textarea id="pSpecs" rows="2" placeholder="مفتاح: قيمة (كل سطر مواصفة)" style="margin-top:6px"></textarea>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button class="pri" style="flex:1" onclick="addProd(true)">حفظ وإضافة تاني</button>
+        <button style="flex:1" onclick="addProd(false)">حفظ وإغلاق</button>
+      </div>
+      <textarea id="pBulk" rows="3" placeholder="إضافة سريعة (سطر لكل منتج): الاسم | السعر | المصنف | images/x.jpg" style="margin-top:8px"></textarea>
+      <button style="width:100%;margin-top:6px" onclick="addBulk()">إضافة الكل من السطور</button>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button style="flex:1" onclick="downloadJSON()">تحميل products.json</button>
+        <button style="flex:1" onclick="resetSession()">تصفير الجلسة</button>
+      </div>
+      <div id="adminList" style="margin-top:12px"></div>
     </div>
   </div>
 
