@@ -1,7 +1,12 @@
 const KEY="hykaya_v10",PIN="2026",DEFAULT_WA="201020020343";
-const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#18181c"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
+const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#15151a"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
 let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",taps=0,heroIdx=0,heroTimer=null;
 
+function setNav(i){
+  const nav=document.querySelector(".nav");
+  if(nav)nav.style.setProperty("--nav-i",i);
+  document.querySelectorAll(".nav-btn[data-idx]").forEach(b=>b.classList.toggle("active",Number(b.dataset.idx)===i));
+}
 function normalizeWA(v){
   const d=String(v||"").replace(/\D+/g,"");
   if(!d)return DEFAULT_WA;
@@ -18,7 +23,10 @@ function openSheet(id){
   }
   document.getElementById(id).classList.add("open");
 }
-function closeSheet(id){document.getElementById(id).classList.remove("open")}
+function closeSheet(id){
+  document.getElementById(id).classList.remove("open");
+  if(id==="catsSheet"&&!cat)setNav(0);
+}
 function bgClose(e,id){if(e.target.id===id)closeSheet(id)}
 function brandTap(){taps++;if(taps>=5){taps=0;if(prompt("الرقم السري")===PIN)openSheet("adminSheet")}}
 function fixImg(el){if(el.dataset.f)return;el.dataset.f=1;el.src=SVG}
@@ -51,6 +59,7 @@ async function init(){
   if(!Array.isArray(db.categories))db.categories=getAllCategories();
   if(!db.catImages||typeof db.catImages!=="object")db.catImages={};
   document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
+  setNav(0);
   renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
 }
 function saveDB(){
@@ -67,16 +76,16 @@ function saveWA(){
   db.whatsapp=clean;
   if(inp)inp.value=clean;
   saveDB();
-  toast("تم حفظ رقم الواتساب");
+  toast("تم حفظ الرقم");
 }
 function setCat(c){cat=c;render()}
 function openCats(){
   const cats=getAllCategories();
-  document.getElementById("catsBody").innerHTML='<h3>المصنفات</h3>'+cats.map(c=>`
+  document.getElementById("catsBody").innerHTML='<h3>الأقسام</h3>'+cats.map(c=>`
     <div class="cat-row" onclick="setCat('${c.replace(/'/g,"\\'")}');closeSheet('catsSheet')">
       <img class="cat-thumb" src="${getCatImg(c)}" onerror="fixImg(this)">
       <b style="flex:1">${c}</b>
-      <span>عرض</span>
+      <span style="color:var(--muted)">عرض</span>
     </div>
   `).join("");
   openSheet("catsSheet");
@@ -161,7 +170,7 @@ function renderHeroAdmin(){
   box.innerHTML=slides.map((h,i)=>`
     <div class="cat-row">
       <img class="cat-thumb" src="${h.img||SVG}" onerror="fixImg(this)">
-      <div style="flex:1;min-width:0"><b>${h.title}</b><br><small style="color:#71717a">${h.cat||"بدون مصنف"}</small></div>
+      <div style="flex:1;min-width:0"><b>${h.title}</b><br><small style="color:var(--muted)">${h.cat||"بدون مصنف"}</small></div>
       <button onclick="moveHeroSlide(${i},-1)" style="padding:5px 7px">↑</button>
       <button onclick="moveHeroSlide(${i},1)" style="padding:5px 7px">↓</button>
       <button onclick="editHeroSlide(${i})" style="padding:5px 8px">تعديل</button>
@@ -242,7 +251,7 @@ function renderCatAdmin(){
   box.innerHTML=cats.map(c=>`
     <div class="cat-row">
       <img class="cat-thumb" src="${getCatImg(c)}" onerror="fixImg(this)">
-      <div style="flex:1;min-width:0"><b>${c}</b><br><small style="color:#71717a;word-break:break-all">${(db.catImages||{})[c]||"تلقائي من المنتجات"}</small></div>
+      <div style="flex:1;min-width:0"><b>${c}</b><br><small style="color:var(--muted);word-break:break-all">${(db.catImages||{})[c]||"تلقائي من المنتجات"}</small></div>
       <button onclick="renameCategory('${c.replace(/'/g,"\\'")}')" style="padding:5px 9px;border-radius:8px">تعديل</button>
       <button onclick="deleteCategory('${c.replace(/'/g,"\\'")}')" style="background:#991b1b;color:#fff;border:none;padding:5px 9px;border-radius:8px">حذف</button>
     </div>
@@ -292,7 +301,7 @@ function renderAdminList(){
   const box=document.getElementById("adminList");
   if(cnt)cnt.textContent=list.length;
   if(!box)return;
-  box.innerHTML=list.map(p=>`<div class="row" style="gap:8px;align-items:center"><div style="flex:1"><b>${p.title}</b><br><small>${p.category} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد منتجات</p>";
+  box.innerHTML=list.map(p=>`<div class="row" style="gap:8px;align-items:center"><div style="flex:1"><b>${p.title}</b><br><small style="color:var(--muted)">${p.category} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد منتجات</p>";
 }
 async function resetSession(){
   localStorage.removeItem(KEY);
