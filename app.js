@@ -99,15 +99,18 @@ function goHero(i){
   document.querySelectorAll("#heroDots .hero-dot").forEach((el,k)=>el.classList.toggle("active",k===heroIdx));
 }
 function renderHero(){
+  const wrap=document.querySelector(".hero-wrap");
   const box=document.getElementById("hero");
   const dots=document.getElementById("heroDots");
-  const slides=Array.isArray(db.hero)?db.hero:[];
+  const slides=Array.isArray(db.hero)?db.hero.filter(h=>h&&(h.title||h.sub||h.img)):[];
+  clearInterval(heroTimer);
   if(!slides.length){
-    box.innerHTML=`<div class="slide active"><img src="${SVG}"><div><b>hykaya store</b><small>أضف حصريات من الإدارة</small></div></div>`;
+    if(wrap)wrap.classList.add("empty");
+    if(box)box.innerHTML="";
     if(dots)dots.innerHTML="";
-    clearInterval(heroTimer);
     return;
   }
+  if(wrap)wrap.classList.remove("empty");
   if(heroIdx>=slides.length)heroIdx=0;
   box.innerHTML=slides.map((h,i)=>`
     <div class="slide ${i===heroIdx?"active":""}" onclick="setCat('${(h.cat||"").replace(/'/g,"\\'")}')">
@@ -118,7 +121,6 @@ function renderHero(){
   if(dots){
     dots.innerHTML=slides.length>1?slides.map((_,i)=>`<button class="hero-dot ${i===heroIdx?"active":""}" onclick="goHero(${i})"></button>`).join(""):"" ;
   }
-  clearInterval(heroTimer);
   if(slides.length>1){
     heroTimer=setInterval(()=>goHero(heroIdx+1),3600);
   }
