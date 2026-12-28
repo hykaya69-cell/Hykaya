@@ -1,7 +1,10 @@
 const KEY="hykaya_v10",THEME_KEY="hykaya_theme",PIN="2026",DEFAULT_WA="201020020343";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#141419"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
-let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null;
+let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catSubs:{},catImages:{},products:[]},cart=[],cat="",subCat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null;
 const cardImgIdx={};
+
+function escAttr(s){return String(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;");}
+function escJs(s){return String(s||"").replace(/\\/g,"\\\\").replace(/'/g,"\\'");}
 
 function applyTheme(t){
   const light=t==="light";
@@ -35,23 +38,67 @@ function getProdThumb(p){
   const imgs=parseImages(p?.images);
   return imgs[0]||SVG;
 }
-function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(window._t);window._t=setTimeout(()=>t.style.display="none",1600)}
+function toast(m){const t=document.getElementById("toast");if(!t)return;t.textContent=m;t.style.display="block";clearTimeout(window._t);window._t=setTimeout(()=>t.style.display="none",1600)}
 function openSheet(id){
   if(id==="cartSheet")renderCart();
   if(id==="adminSheet"){
     const waEl=document.getElementById("waInput");
     if(waEl)waEl.value=db.whatsapp||DEFAULT_WA;
-    renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
+    renderCatOptions();
+    renderSubCatOptions(document.getElementById("pCat")?.value||"");
+    renderHeroAdmin();renderCatAdmin();renderAdminList();
   }
-  document.getElementById(id).classList.add("open");
+  const el=document.getElementById(id);
+  if(el)el.classList.add("open");
 }
 function closeSheet(id){
-  document.getElementById(id).classList.remove("open");
+  const el=document.getElementById(id);
+  if(el)el.classList.remove("open");
   if(id==="catsSheet"&&!cat)setNav(mode==="best"?2:0);
 }
 function bgClose(e,id){if(e.target.id===id)closeSheet(id)}
 function brandTap(){taps++;if(taps>=5){taps=0;if(prompt("الرقم السري")===PIN)openSheet("adminSheet")}}
 function fixImg(el){if(el.dataset.f)return;el.dataset.f=1;el.src=SVG}
+
+function normalizeDBShape(){
+  if(!db||typeof db!=="object")db={whatsapp:DEFAULT_WA,hero:[],categories:[],catSubs:{},catImages:{},products:[]};
+  db.whatsapp=normalizeWA(db.whatsapp);
+  db.hero=Array.isArray(db.hero)?db.hero:[];
+  db.products=Array.isArray(db.products)?db.products:[];
+  db.catImages=(db.catImages&&typeof db.catImages==="object")?db.catImages:{};
+  db.catSubs=(db.catSubs&&typeof db.catSubs==="object")?db.catSubs:{};
+
+  const cleanCats=[];
+  const rawCats=Array.isArray(db.categories)?db.categories:[];
+  rawCats.forEach(item=>{
+    if(typeof item==="string"){
+      const name=item.trim();
+      if(name&&!cleanCats.includes(name))cleanCats.push(name);
+    }else if(item&&typeof item==="object"){
+      const name=String(item.name||item.title||item.id||"").trim();
+      if(!name)return;
+      if(!cleanCats.includes(name))cleanCats.push(name);
+      if(Array.isArray(item.subcategories)){
+        const prev=Array.isArray(db.catSubs[name])?db.catSubs[name]:[];
+        db.catSubs[name]=[...new Set([...prev,...item.subcategories.map(s=>String(s||"").trim()).filter(Boolean)])];
+      }
+    }
+  });
+  Object.keys(db.catImages).forEach(k=>{
+    const name=String(k||"").trim();
+    if(name&&!cleanCats.includes(name))cleanCats.push(name);
+  });
+  db.products.forEach(p=>{
+    const name=String(p?.category||"").trim();
+    if(name&&!cleanCats.includes(name))cleanCats.push(name);
+    const sub=String(p?.subcategory||"").trim();
+    if(name&&sub){
+      const prev=Array.isArray(db.catSubs[name])?db.catSubs[name]:[];
+      if(!prev.includes(sub))db.catSubs[name]=[...prev,sub];
+    }
+  });
+  db.categories=cleanCats;
+}
 
 function getCatImg(name){
   const map=db.catImages||{};
@@ -60,15 +107,34 @@ function getCatImg(name){
   return p?getProdThumb(p):SVG;
 }
 function getAllCategories(){
-  const fromDB=Array.isArray(db.categories)?db.categories:[];
-  const fromMap=Object.keys(db.catImages||{});
-  const fromProds=(db.products||[]).map(p=>p.category).filter(Boolean);
-  return [...new Set([...fromDB,...fromMap,...fromProds])];
+  normalizeDBShape();
+  return db.categories;
+}
+function getSubcategories(catName){
+  const arr=(db.catSubs||{})[catName];
+  return Array.isArray(arr)?arr:[];
 }
 function renderCatOptions(){
   const dl=document.getElementById("catOptions");
   if(!dl)return;
-  dl.innerHTML=getAllCategories().map(c=>`<option value="${c.replace(/"/g,"&quot;")}"></option>`).join("");
+  dl.innerHTML=getAllCategories().map(c=>`<option value="${escAttr(c)}"></option>`).join("");
+}
+function renderSubCatOptions(catName=""){
+  const dl=document.getElementById("subCatOptions");
+  if(!dl)return;
+  const trimmed=String(catName||"").trim();
+  const list=trimmed
+    ? getSubcategories(trimmed)
+    : [...new Set(Object.values(db.catSubs||{}).flat().filter(Boolean))];
+  dl.innerHTML=list.map(s=>`<option value="${escAttr(s)}"></option>`).join("");
+}
+function ensureSubcategory(catName,subName){
+  const c=String(catName||"").trim();
+  const s=String(subName||"").trim();
+  if(!c||!s)return;
+  if(!db.categories.includes(c))db.categories.push(c);
+  const cur=getSubcategories(c);
+  if(!cur.includes(s))db.catSubs[c]=[...cur,s];
 }
 function renderCatBar(){
   const bar=document.getElementById("catBar");
@@ -76,7 +142,7 @@ function renderCatBar(){
   const cats=getAllCategories();
   const chips=[{label:"الكل",val:""},...cats.map(c=>({label:c,val:c}))];
   bar.innerHTML=chips.map(ch=>`
-    <button class="cat-chip ${cat===ch.val&&mode!=="best"?"active":""}" onclick="mode='all';setCat('${ch.val.replace(/'/g,"\\'")}');setNav(ch.val?1:0)">${ch.label}</button>
+    <button class="cat-chip ${cat===ch.val&&mode!=="best"?"active":""}" onclick="mode='all';subCat='';setCat('${escJs(ch.val)}');setNav(ch.val?1:0)">${escAttr(ch.label)}</button>
   `).join("");
 }
 
@@ -85,21 +151,24 @@ async function init(){
   try{const r=await fetch("./products.json?v="+Date.now(),{cache:"no-store"});if(r.ok)db=await r.json()}catch{}
   try{
     const saved=JSON.parse(localStorage.getItem(KEY)||"null");
-    if(saved&&Array.isArray(saved.products)&&saved.products.length)db=saved;
+    if(saved&&typeof saved==="object"){
+      const hasSavedProds=Array.isArray(saved.products)&&saved.products.length>0;
+      const hasFileProds=Array.isArray(db.products)&&db.products.length>0;
+      if(hasSavedProds||!hasFileProds)db=saved;
+    }
   }catch{}
-  db.whatsapp=normalizeWA(db.whatsapp);
-  if(!Array.isArray(db.categories))db.categories=getAllCategories();
-  if(!db.catImages||typeof db.catImages!=="object")db.catImages={};
-  document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
+  normalizeDBShape();
+  const waEl=document.getElementById("waLink");
+  if(waEl)waEl.href="https://wa.me/"+db.whatsapp;
   setNav(0);
-  renderCatBar();renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
+  renderCatBar();renderHero();render();renderCatOptions();renderSubCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
 }
 function saveDB(){
-  db.whatsapp=normalizeWA(db.whatsapp);
-  db.categories=getAllCategories();
-  localStorage.setItem(KEY,JSON.stringify(db));
-  document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
-  renderCatBar();renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
+  normalizeDBShape();
+  try{localStorage.setItem(KEY,JSON.stringify(db));}catch{}
+  const waEl=document.getElementById("waLink");
+  if(waEl)waEl.href="https://wa.me/"+db.whatsapp;
+  renderCatBar();renderHero();render();renderCatOptions();renderSubCatOptions(document.getElementById("pCat")?.value||"");renderHeroAdmin();renderCatAdmin();renderAdminList();
 }
 function saveWA(){
   const inp=document.getElementById("waInput");
@@ -112,7 +181,7 @@ function saveWA(){
 }
 function setMode(m){
   mode=m;
-  if(m==="all")cat="";
+  if(m==="all"){cat="";subCat="";}
   renderCatBar();
   const grid=document.getElementById("grid");
   if(grid){
@@ -122,8 +191,9 @@ function setMode(m){
     render();
   }
 }
-function setCat(c){
+function setCat(c,s=""){
   cat=c;
+  subCat=s;
   renderCatBar();
   const grid=document.getElementById("grid");
   if(grid){
@@ -135,13 +205,22 @@ function setCat(c){
 }
 function openCats(){
   const cats=getAllCategories();
-  document.getElementById("catsBody").innerHTML='<h3>الأقسام</h3>'+cats.map(c=>`
-    <div class="cat-row" onclick="mode='all';setCat('${c.replace(/'/g,"\\'")}');closeSheet('catsSheet')">
-      <img class="cat-thumb" src="${getCatImg(c)}" onerror="fixImg(this)">
-      <b style="flex:1">${c}</b>
-      <span style="color:var(--muted)">عرض</span>
-    </div>
-  `).join("");
+  const body=document.getElementById("catsBody");
+  if(!body)return;
+  body.innerHTML='<h3>الأقسام</h3>'+cats.map(c=>{
+    const subs=getSubcategories(c);
+    const subHtml=subs.length?`<div class="sub-chips">${
+      subs.map(s=>`<button class="sub-chip ${cat===c&&subCat===s?"active":""}" onclick="event.stopPropagation();mode='all';setCat('${escJs(c)}','${escJs(s)}');closeSheet('catsSheet')">${escAttr(s)}</button>`).join("")
+    }</div>`:"";
+    return `
+      <div class="cat-row" onclick="mode='all';setCat('${escJs(c)}','');closeSheet('catsSheet')">
+        <img class="cat-thumb" src="${getCatImg(c)}" onerror="fixImg(this)">
+        <b style="flex:1">${escAttr(c)}</b>
+        <span style="color:var(--muted)">عرض</span>
+      </div>
+      ${subHtml}
+    `;
+  }).join("");
   openSheet("catsSheet");
 }
 
@@ -167,9 +246,9 @@ function renderHero(){
   if(wrap)wrap.classList.remove("empty");
   if(heroIdx>=slides.length)heroIdx=0;
   box.innerHTML=slides.map((h,i)=>`
-    <div class="slide ${i===heroIdx?"active":""}" onclick="mode='all';setCat('${(h.cat||"").replace(/'/g,"\\'")}')">
+    <div class="slide ${i===heroIdx?"active":""}" onclick="mode='all';subCat='';setCat('${escJs(h.cat||"")}')">
       <img src="${h.img||SVG}" onerror="fixImg(this)">
-      <div><b>${h.title||""}</b><small>${h.sub||""}</small></div>
+      <div><b>${escAttr(h.title||"")}</b><small>${escAttr(h.sub||"")}</small></div>
     </div>
   `).join("");
   if(dots){
@@ -186,7 +265,6 @@ function addHeroSlide(){
   const c=(document.getElementById("hCat")?.value||"").trim();
   const img=(document.getElementById("hImg")?.value||"").trim()||"images/golon-rx-bt89sq.jpg";
   if(!title)return toast("اكتب عنوان الحصرية");
-  db.hero=Array.isArray(db.hero)?db.hero:[];
   db.hero.push({title,sub,cat:c,img});
   document.getElementById("hTitle").value="";
   document.getElementById("hSub").value="";
@@ -226,7 +304,7 @@ function renderHeroAdmin(){
   box.innerHTML=slides.map((h,i)=>`
     <div class="cat-row">
       <img class="cat-thumb" src="${h.img||SVG}" onerror="fixImg(this)">
-      <div style="flex:1;min-width:0"><b>${h.title}</b><br><small style="color:var(--muted)">${h.cat||"بدون مصنف"}</small></div>
+      <div style="flex:1;min-width:0"><b>${escAttr(h.title)}</b><br><small style="color:var(--muted)">${escAttr(h.cat||"بدون مصنف")}</small></div>
       <button onclick="moveHeroSlide(${i},-1)" style="padding:5px 7px">↑</button>
       <button onclick="moveHeroSlide(${i},1)" style="padding:5px 7px">↓</button>
       <button onclick="editHeroSlide(${i})" style="padding:5px 8px">تعديل</button>
@@ -254,17 +332,21 @@ function slideCard(e,id,delta){
   slider.querySelectorAll(".card-dot").forEach((d,k)=>d.classList.toggle("active",k===next));
 }
 function render(){
-  const q=(document.getElementById("q").value||"").trim().toLowerCase();
+  const q=(document.getElementById("q")?.value||"").trim().toLowerCase();
   const list=(db.products||[]).filter(p=>
     (!cat||p.category===cat) &&
+    (!subCat||p.subcategory===subCat) &&
     (mode!=="best" || p.best || Number(p.sales||0)>0) &&
-    (!q||(p.title+" "+p.category+" "+(p.desc||"")).toLowerCase().includes(q))
+    (!q||(p.title+" "+p.category+" "+(p.subcategory||"")+" "+(p.desc||"")).toLowerCase().includes(q))
   );
-  document.getElementById("grid").innerHTML=list.map(p=>{
+  const grid=document.getElementById("grid");
+  if(!grid)return;
+  grid.innerHTML=list.map(p=>{
     const imgs=parseImages(p.images);
     const listImgs=imgs.length?imgs:[SVG];
     const idx=(cardImgIdx[p.id]||0)%listImgs.length;
     const multi=listImgs.length>1;
+    const catLabel=p.subcategory?`${p.category} / ${p.subcategory}`:p.category;
     return `<article class="card">
       <div class="card-slider" data-id="${p.id}">
         ${listImgs.map((src,k)=>`<img class="card-img ${k===idx?"active":""}" src="${src}" onerror="fixImg(this)" onclick="openDetail(${p.id})">`).join("")}
@@ -275,8 +357,8 @@ function render(){
         `:""}
       </div>
       <div class="card-b">
-        <small>${p.category}</small>
-        <b>${p.title}</b>
+        <small>${escAttr(catLabel)}</small>
+        <b>${escAttr(p.title)}</b>
         <div class="price">${Number(p.price).toLocaleString("ar-EG")} ج.م</div>
         <div class="foot"><button class="pri" onclick="addCart(${p.id})">أضف</button><button onclick="openDetail(${p.id})">المواصفات</button></div>
       </div>
@@ -288,14 +370,15 @@ function openDetail(id){
   const imgs=parseImages(p.images);
   const gallery=(imgs.length?imgs:[SVG]).map(src=>`<img src="${src}" onerror="fixImg(this)" style="flex:0 0 88%;height:220px;object-fit:cover;border-radius:12px;scroll-snap-align:center">`).join("");
   const specEntries=Object.entries(p.specs||{}).filter(([,v])=>String(v||"").trim());
+  const catLabel=p.subcategory?`${p.category||"عام"} / ${p.subcategory}`:(p.category||"عام");
   const rows=specEntries.length
-    ? specEntries.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join("")
-    : `<div class="row"><span>القسم</span><b>${p.category||"عام"}</b></div><div class="row"><span>السعر</span><b>${Number(p.price||0).toLocaleString("ar-EG")} ج.م</b></div>`;
+    ? specEntries.map(([k,v])=>`<div class="row"><span>${escAttr(k)}</span><b>${escAttr(v)}</b></div>`).join("")
+    : `<div class="row"><span>القسم</span><b>${escAttr(catLabel)}</b></div><div class="row"><span>السعر</span><b>${Number(p.price||0).toLocaleString("ar-EG")} ج.م</b></div>`;
   const desc=String(p.desc||"").trim();
   document.getElementById("detailBody").innerHTML=`
-    <h3>${p.title}</h3>
+    <h3>${escAttr(p.title)}</h3>
     <div style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px">${gallery}</div>
-    ${desc?`<p style="color:var(--muted);line-height:1.6">${desc}</p>`:""}
+    ${desc?`<p style="color:var(--muted);line-height:1.6">${escAttr(desc)}</p>`:""}
     <div style="margin-top:8px">${rows}</div>
     <button class="pri" style="width:100%;margin-top:12px" onclick="addCart(${p.id});closeSheet('detailSheet')">أضف للسلة</button>
   `;
@@ -303,7 +386,8 @@ function openDetail(id){
 }
 function syncCartUI(){
   const totalQty=cart.reduce((s,x)=>s+x.qty,0);
-  document.getElementById("cartCount").textContent=totalQty;
+  const el=document.getElementById("cartCount");
+  if(el)el.textContent=totalQty;
 }
 function addCart(id){
   const i=cart.find(x=>x.id===id);
@@ -322,6 +406,7 @@ function changeQty(id,delta){
 }
 function renderCart(){
   const box=document.getElementById("cartBody");
+  if(!box)return;
   if(!cart.length){
     box.innerHTML='<p style="color:var(--muted)">السلة فارغة</p>';
     return;
@@ -336,7 +421,7 @@ function renderCart(){
       <div class="row" style="gap:10px">
         <img class="cat-thumb" src="${getProdThumb(p)}" onerror="fixImg(this)">
         <div style="flex:1;min-width:0">
-          <b>${p.title}</b><br>
+          <b>${escAttr(p.title)}</b><br>
           <small style="color:var(--muted)">${sub.toLocaleString("ar-EG")} ج.م</small>
         </div>
         <div class="qty-box">
@@ -365,24 +450,40 @@ function addCategory(){
   if(!name)return toast("اكتب اسم المصنف");
   db.categories=getAllCategories();
   if(!db.categories.includes(name))db.categories.unshift(name);
-  db.catImages=db.catImages||{};
   if(img)db.catImages[name]=img;
   nameEl.value="";imgEl.value="";
   saveDB();
   toast("تم حفظ المصنف");
+}
+function addSubcategory(catName){
+  const sub=(prompt(`إضافة قسم فرعي داخل "${catName}":`,"")||"").trim();
+  if(!sub)return;
+  ensureSubcategory(catName,sub);
+  saveDB();
+  toast("تمت إضافة القسم الفرعي");
+}
+function deleteSubcategory(catName,subName){
+  db.catSubs[catName]=getSubcategories(catName).filter(s=>s!==subName);
+  db.products.forEach(p=>{if(p.category===catName&&p.subcategory===subName)delete p.subcategory;});
+  if(cat===catName&&subCat===subName)subCat="";
+  saveDB();
+  toast("تم حذف القسم الفرعي");
 }
 function renameCategory(oldName){
   const next=(prompt("الاسم الجديد للمصنف:",oldName)||"").trim();
   if(!next)return;
   const curImg=(db.catImages||{})[oldName]||"";
   const nextImg=(prompt("مسار صورة المصنف (مثل images/radio.jpg):",curImg)||"").trim();
-  db.catImages=db.catImages||{};
   if(next!==oldName){
     db.categories=getAllCategories().map(c=>c===oldName?next:c);
     db.categories=[...new Set(db.categories)];
+    if(db.catSubs[oldName]){
+      db.catSubs[next]=[...new Set([...(db.catSubs[next]||[]),...db.catSubs[oldName]])];
+      delete db.catSubs[oldName];
+    }
     delete db.catImages[oldName];
-    (db.products||[]).forEach(p=>{if(p.category===oldName)p.category=next});
-    (db.hero||[]).forEach(h=>{if(h.cat===oldName)h.cat=next});
+    db.products.forEach(p=>{if(p.category===oldName)p.category=next});
+    db.hero.forEach(h=>{if(h.cat===oldName)h.cat=next});
     if(cat===oldName)cat=next;
   }
   if(nextImg)db.catImages[next]=nextImg;
@@ -391,11 +492,12 @@ function renameCategory(oldName){
 }
 function deleteCategory(name){
   const fallback="عام";
-  (db.products||[]).forEach(p=>{if(p.category===name)p.category=fallback});
-  (db.hero||[]).forEach(h=>{if(h.cat===name)h.cat=""});
+  db.products.forEach(p=>{if(p.category===name){p.category=fallback;delete p.subcategory;}});
+  db.hero.forEach(h=>{if(h.cat===name)h.cat=""});
   db.categories=getAllCategories().filter(c=>c!==name);
-  if(db.catImages)delete db.catImages[name];
-  if(cat===name)cat="";
+  delete db.catImages[name];
+  delete db.catSubs[name];
+  if(cat===name){cat="";subCat="";}
   saveDB();
   toast("تم حذف المصنف");
 }
@@ -403,14 +505,24 @@ function renderCatAdmin(){
   const box=document.getElementById("catAdminList");
   if(!box)return;
   const cats=getAllCategories();
-  box.innerHTML=cats.map(c=>`
-    <div class="cat-row">
-      <img class="cat-thumb" src="${getCatImg(c)}" onerror="fixImg(this)">
-      <div style="flex:1;min-width:0"><b>${c}</b><br><small style="color:var(--muted);word-break:break-all">${(db.catImages||{})[c]||"تلقائي من المنتجات"}</small></div>
-      <button onclick="renameCategory('${c.replace(/'/g,"\\'")}')" style="padding:5px 9px;border-radius:8px">تعديل</button>
-      <button onclick="deleteCategory('${c.replace(/'/g,"\\'")}')" style="background:#991b1b;color:#fff;border:none;padding:5px 9px;border-radius:8px">حذف</button>
-    </div>
-  `).join("")||"<p>لا توجد مصنفات</p>";
+  box.innerHTML=cats.map(c=>{
+    const subs=getSubcategories(c);
+    const subChips=subs.map(s=>`<span class="sub-chip">${escAttr(s)} <b onclick="deleteSubcategory('${escJs(c)}','${escJs(s)}')">×</b></span>`).join("");
+    return `
+      <div class="cat-admin-card">
+        <div class="cat-admin-top">
+          <img class="cat-thumb" src="${getCatImg(c)}" onerror="fixImg(this)">
+          <div style="flex:1;min-width:0"><b>${escAttr(c)}</b><br><small style="color:var(--muted);word-break:break-all">${escAttr((db.catImages||{})[c]||"تلقائي من المنتجات")}</small></div>
+        </div>
+        <div class="cat-admin-actions">
+          <button onclick="addSubcategory('${escJs(c)}')">+ فرعي</button>
+          <button onclick="renameCategory('${escJs(c)}')">تعديل</button>
+          <button onclick="deleteCategory('${escJs(c)}')" style="background:#991b1b;color:#fff;border:none">حذف</button>
+        </div>
+        ${subs.length?`<div class="sub-chips">${subChips}</div>`:""}
+      </div>
+    `;
+  }).join("")||"<p>لا توجد مصنفات</p>";
 }
 
 function addProd(keepOpen=false){
@@ -420,9 +532,12 @@ function addProd(keepOpen=false){
   pSpecs.value.split("\n").forEach(l=>{const[k,...r]=l.split(":");if(k&&r.length)specs[k.trim()]=r.join(":").trim()});
   const imgs=parseImages(pImg.value);
   const category=pCat.value.trim()||"عام";
+  const subcategory=(document.getElementById("pSubCat")?.value||"").trim();
   const best=Boolean(document.getElementById("pBest")?.checked);
-  db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category,best,images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs,desc:""});
+  if(subcategory)ensureSubcategory(category,subcategory);
+  db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category,subcategory,best,images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs,desc:""});
   pTitle.value="";pPrice.value="";pImg.value="";pSpecs.value="";
+  if(document.getElementById("pSubCat"))document.getElementById("pSubCat").value="";
   if(document.getElementById("pBest"))document.getElementById("pBest").checked=false;
   saveDB();
   if(!keepOpen)closeSheet("adminSheet");
@@ -435,6 +550,8 @@ function openEditProd(id){
   document.getElementById("eTitle").value=p.title||"";
   document.getElementById("ePrice").value=p.price||"";
   document.getElementById("eCat").value=p.category||"";
+  renderSubCatOptions(p.category||"");
+  if(document.getElementById("eSubCat"))document.getElementById("eSubCat").value=p.subcategory||"";
   document.getElementById("eImgs").value=parseImages(p.images).join("\n");
   document.getElementById("eBest").checked=Boolean(p.best);
   openSheet("editProdSheet");
@@ -445,11 +562,14 @@ function saveProdEdit(){
   const title=document.getElementById("eTitle").value.trim();
   const price=Number(document.getElementById("ePrice").value);
   const category=document.getElementById("eCat").value.trim()||"عام";
+  const subcategory=(document.getElementById("eSubCat")?.value||"").trim();
   const imgs=parseImages(document.getElementById("eImgs").value);
   if(!title||!price)return toast("أكمل الاسم والسعر");
+  if(subcategory)ensureSubcategory(category,subcategory);
   p.title=title;
   p.price=price;
   p.category=category;
+  p.subcategory=subcategory;
   p.images=imgs.length?imgs:p.images||[SVG];
   p.best=Boolean(document.getElementById("eBest").checked);
   cardImgIdx[p.id]=0;
@@ -497,7 +617,8 @@ function addBulk(){
     const[title,price,catName,...imgParts]=line.split("|").map(x=>(x||"").trim());
     const imgs=parseImages(imgParts.join("|"));
     if(!title||!Number(price))return;
-    db.products.unshift({id:Date.now()+i,title,price:Number(price),category:catName||pCat.value||"عام",best:false,images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs:{},desc:""});
+    const category=catName||pCat.value||"عام";
+    db.products.unshift({id:Date.now()+i,title,price:Number(price),category,subcategory:"",best:false,images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs:{},desc:""});
     added++;
   });
   if(!added)return toast("صيغة السطور غير صحيحة");
@@ -519,7 +640,10 @@ function renderAdminList(){
   const box=document.getElementById("adminList");
   if(cnt)cnt.textContent=list.length;
   if(!box)return;
-  box.innerHTML=list.map(p=>`<div class="row" style="gap:8px;align-items:center"><img class="cat-thumb" src="${getProdThumb(p)}" onerror="fixImg(this)"><div style="flex:1;min-width:0"><b>${p.title}</b><br><small style="color:var(--muted)">${p.category} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="openEditProd(${p.id})" style="padding:6px 9px;border-radius:8px">تعديل</button><button onclick="toggleBest(${p.id})" style="padding:6px 8px;border-radius:8px;background:${p.best?'#b91c1c':'#23232d'};color:#fff;border:none">${p.best?'★ مميز':'☆ مميز'}</button><button onclick="editProdSpecs(${p.id})" style="padding:6px 9px;border-radius:8px">مواصفات</button><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد منتجات</p>";
+  box.innerHTML=list.map(p=>{
+    const subTxt=p.subcategory?` / ${p.subcategory}`:"";
+    return `<div class="row" style="gap:8px;align-items:center"><img class="cat-thumb" src="${getProdThumb(p)}" onerror="fixImg(this)"><div style="flex:1;min-width:0"><b>${escAttr(p.title)}</b><br><small style="color:var(--muted)">${escAttr(p.category+subTxt)} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="openEditProd(${p.id})" style="padding:6px 9px;border-radius:8px">تعديل</button><button onclick="toggleBest(${p.id})" style="padding:6px 8px;border-radius:8px;background:${p.best?'#b91c1c':'#23232d'};color:#fff;border:none">${p.best?'★ مميز':'☆ مميز'}</button><button onclick="editProdSpecs(${p.id})" style="padding:6px 9px;border-radius:8px">مواصفات</button><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`;
+  }).join("")||"<p>لا توجد منتجات</p>";
 }
 async function resetSession(){
   localStorage.removeItem(KEY);
