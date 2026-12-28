@@ -1,5 +1,5 @@
 const KEY="hykaya_v10",PIN="2026",DEFAULT_WA="201020020343";
-const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#15151a"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
+const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#141419"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
 let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",taps=0,heroIdx=0,heroTimer=null,editingProdId=null;
 const cardImgIdx={};
 
@@ -53,6 +53,15 @@ function renderCatOptions(){
   if(!dl)return;
   dl.innerHTML=getAllCategories().map(c=>`<option value="${c.replace(/"/g,"&quot;")}"></option>`).join("");
 }
+function renderCatBar(){
+  const bar=document.getElementById("catBar");
+  if(!bar)return;
+  const cats=getAllCategories();
+  const chips=[{label:"الكل",val:""},...cats.map(c=>({label:c,val:c}))];
+  bar.innerHTML=chips.map(ch=>`
+    <button class="cat-chip ${cat===ch.val?"active":""}" onclick="setCat('${ch.val.replace(/'/g,"\\'")}');setNav(ch.val?1:0)">${ch.label}</button>
+  `).join("");
+}
 
 async function init(){
   try{const r=await fetch("./products.json?v="+Date.now(),{cache:"no-store"});if(r.ok)db=await r.json()}catch{}
@@ -65,14 +74,14 @@ async function init(){
   if(!db.catImages||typeof db.catImages!=="object")db.catImages={};
   document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
   setNav(0);
-  renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
+  renderCatBar();renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
 }
 function saveDB(){
   db.whatsapp=normalizeWA(db.whatsapp);
   db.categories=getAllCategories();
   localStorage.setItem(KEY,JSON.stringify(db));
   document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
-  renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
+  renderCatBar();renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
 }
 function saveWA(){
   const inp=document.getElementById("waInput");
@@ -83,7 +92,17 @@ function saveWA(){
   saveDB();
   toast("تم حفظ الرقم");
 }
-function setCat(c){cat=c;render()}
+function setCat(c){
+  cat=c;
+  renderCatBar();
+  const grid=document.getElementById("grid");
+  if(grid){
+    grid.classList.add("switching");
+    setTimeout(()=>{render();grid.classList.remove("switching");},120);
+  }else{
+    render();
+  }
+}
 function openCats(){
   const cats=getAllCategories();
   document.getElementById("catsBody").innerHTML='<h3>الأقسام</h3>'+cats.map(c=>`
@@ -192,8 +211,17 @@ function slideCard(e,id,delta){
   const imgs=parseImages(p.images);
   if(imgs.length<=1)return;
   const cur=cardImgIdx[id]||0;
-  cardImgIdx[id]=((cur+delta)%imgs.length+imgs.length)%imgs.length;
-  render();
+  const next=((cur+delta)%imgs.length+imgs.length)%imgs.length;
+  cardImgIdx[id]=next;
+  const slider=document.querySelector(`.card-slider[data-id="${id}"]`);
+  if(!slider){render();return;}
+  const slides=[...slider.querySelectorAll(".card-img")];
+  slides.forEach((el,k)=>{
+    el.classList.remove("prev-exit");
+    if(k===cur&&cur!==next)el.classList.add("prev-exit");
+    el.classList.toggle("active",k===next);
+  });
+  slider.querySelectorAll(".card-dot").forEach((d,k)=>d.classList.toggle("active",k===next));
 }
 function render(){
   const q=(document.getElementById("q").value||"").trim().toLowerCase();
@@ -204,8 +232,8 @@ function render(){
     const idx=(cardImgIdx[p.id]||0)%listImgs.length;
     const multi=listImgs.length>1;
     return `<article class="card">
-      <div class="card-slider">
-        <img src="${listImgs[idx]}" onerror="fixImg(this)" onclick="openDetail(${p.id})">
+      <div class="card-slider" data-id="${p.id}">
+        ${listImgs.map((src,k)=>`<img class="card-img ${k===idx?"active":""}" src="${src}" onerror="fixImg(this)" onclick="openDetail(${p.id})">`).join("")}
         ${multi?`
           <button class="card-nav prev" onclick="slideCard(event,${p.id},-1)">‹</button>
           <button class="card-nav next" onclick="slideCard(event,${p.id},1)">›</button>
