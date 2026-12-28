@@ -3,6 +3,32 @@
   "hero": [],
   "products": [
     {
+      "id": 1798417890490,
+      "title": "🎤🔥 SING-E ZQS-W4110 – KARAOKE SPEAKER 🔊",
+      "price": 460,
+      "category": "صبات",
+      "images": [
+        "images/hk.jpg"
+      ],
+      "specs": {
+        "💰 السعر": "460 جنيه بس! 🔥"
+      },
+      "desc": ""
+    },
+    {
+      "id": 1798417718339,
+      "title": "🔥🔊 CRASH PARTY 8040 – PARTY SPEAKER 🔊🔥",
+      "price": 4500,
+      "category": "صبات",
+      "images": [
+        "images/hm.gpj"
+      ],
+      "specs": {
+        "💰 السعر": "4500 جنيه بس! 🔥"
+      },
+      "desc": ""
+    },
+    {
       "id": 1798413124363,
       "title": "🔥🔊 CRASH X-BOOM 10100 🔊🔥",
       "price": 4999,
