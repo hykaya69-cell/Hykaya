@@ -1,9 +1,23 @@
-const KEY="hykaya_v10",PIN="2026";
+const KEY="hykaya_v10",PIN="2026",DEFAULT_WA="201020020343";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#18181c"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
-let db={whatsapp:"201020020343",hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",taps=0,heroIdx=0,heroTimer=null;
+let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",taps=0,heroIdx=0,heroTimer=null;
 
+function normalizeWA(v){
+  const d=String(v||"").replace(/\D+/g,"");
+  if(!d)return DEFAULT_WA;
+  if(d.startsWith("01")&&d.length===11)return "2"+d;
+  return d;
+}
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(window._t);window._t=setTimeout(()=>t.style.display="none",1600)}
-function openSheet(id){if(id==="cartSheet")renderCart();if(id==="adminSheet"){renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList()}document.getElementById(id).classList.add("open")}
+function openSheet(id){
+  if(id==="cartSheet")renderCart();
+  if(id==="adminSheet"){
+    const waEl=document.getElementById("waInput");
+    if(waEl)waEl.value=db.whatsapp||DEFAULT_WA;
+    renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
+  }
+  document.getElementById(id).classList.add("open");
+}
 function closeSheet(id){document.getElementById(id).classList.remove("open")}
 function bgClose(e,id){if(e.target.id===id)closeSheet(id)}
 function brandTap(){taps++;if(taps>=5){taps=0;if(prompt("الرقم السري")===PIN)openSheet("adminSheet")}}
@@ -33,15 +47,27 @@ async function init(){
     const saved=JSON.parse(localStorage.getItem(KEY)||"null");
     if(saved&&Array.isArray(saved.products)&&saved.products.length)db=saved;
   }catch{}
+  db.whatsapp=normalizeWA(db.whatsapp);
   if(!Array.isArray(db.categories))db.categories=getAllCategories();
   if(!db.catImages||typeof db.catImages!=="object")db.catImages={};
   document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
   renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
 }
 function saveDB(){
+  db.whatsapp=normalizeWA(db.whatsapp);
   db.categories=getAllCategories();
   localStorage.setItem(KEY,JSON.stringify(db));
+  document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
   renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
+}
+function saveWA(){
+  const inp=document.getElementById("waInput");
+  const clean=normalizeWA(inp?.value||"");
+  if(clean.length<11)return toast("اكتب رقم صحيح");
+  db.whatsapp=clean;
+  if(inp)inp.value=clean;
+  saveDB();
+  toast("تم حفظ رقم الواتساب");
 }
 function setCat(c){cat=c;render()}
 function openCats(){
@@ -161,9 +187,10 @@ function renderCart(){
 }
 function sendWA(){
   if(!cart.length)return toast("السلة فارغة");
+  const wa=normalizeWA(db.whatsapp);
   const lines=cart.map(i=>{const p=db.products.find(x=>x.id===i.id);return p?`- ${p.title} × ${i.qty}`:""});
   const msg=["طلب - hykaya store","الاسم: "+cName.value,"العنوان: "+cAddr.value,"الهاتف: "+cPhone.value,...lines].join("\n");
-  open("https://wa.me/"+db.whatsapp+"?text="+encodeURIComponent(msg),"_blank");
+  open("https://wa.me/"+wa+"?text="+encodeURIComponent(msg),"_blank");
 }
 
 function addCategory(){
@@ -277,6 +304,7 @@ async function resetSession(){
 function downloadJSON(){
   const saved=JSON.parse(localStorage.getItem(KEY)||"null");
   const data=saved?.products?saved:db;
+  data.whatsapp=normalizeWA(data.whatsapp);
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
