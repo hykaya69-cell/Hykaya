@@ -15,7 +15,10 @@
     <input id="q" placeholder="ابحث عن منتج أو مواصفات..." oninput="render()">
   </header>
 
-  <section class="hero" id="hero"></section>
+  <section class="hero-wrap">
+    <div class="hero" id="hero"></div>
+    <div class="hero-dots" id="heroDots"></div>
+  </section>
   <main class="grid" id="grid"></main>
 
   <div class="backdrop" id="detailSheet" onclick="bgClose(event,'detailSheet')"><div class="sheet" id="detailBody"></div></div>
@@ -46,9 +49,20 @@
       <textarea id="pBulk" rows="3" placeholder="إضافة سريعة (سطر لكل منتج): الاسم | السعر | المصنف | images/x.jpg" style="margin-top:8px"></textarea>
       <button style="width:100%;margin-top:6px" onclick="addBulk()">إضافة الكل من السطور</button>
 
+      <h4 style="margin:14px 0 6px">إدارة الحصريات (البانر العلوي)</h4>
+      <input id="hTitle" placeholder="عنوان الحصرية">
+      <input id="hSub" placeholder="وصف مختصر" style="margin-top:6px">
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+        <input id="hCat" list="catOptions" placeholder="المصنف المرتبط" style="flex:1;min-width:130px">
+        <input id="hImg" placeholder="images/hero.jpg" style="flex:1;min-width:130px">
+        <button class="pri" onclick="addHeroSlide()">إضافة</button>
+      </div>
+      <div id="heroAdminList" style="margin-top:8px"></div>
+
       <h4 style="margin:14px 0 6px">إدارة المصنفات</h4>
-      <div style="display:flex;gap:6px">
-        <input id="newCatName" placeholder="اسم مصنف جديد" style="flex:1">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <input id="newCatName" placeholder="اسم مصنف جديد" style="flex:1;min-width:130px">
+        <input id="newCatImg" placeholder="images/cat-radio.jpg" style="flex:1;min-width:130px">
         <button class="pri" onclick="addCategory()">إضافة</button>
       </div>
       <div id="catAdminList" style="margin-top:8px"></div>
