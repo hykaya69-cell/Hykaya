@@ -1,55 +1,7 @@
 {
   "whatsapp": "201020020343",
   "hero": [],
-  "products": [
-    {
-      "id": 1798477034345,
-      "title": "Airbods",
-      "price": 450,
-      "category": "Airbods",
-      "images": [
-        "images/an.jpg"
-      ],
-      "specs": {},
-      "desc": ""
-    },
-    {
-      "id": 1798417890490,
-      "title": "🎤🔥 SING-E ZQS-W4110 – KARAOKE SPEAKER 🔊",
-      "price": 460,
-      "category": "صبات",
-      "images": [
-        "images/hk.jpg"
-      ],
-      "specs": {
-        "السماعة": "مقاس 4 بوصة",
-        "المايك": "2 مايك لاسلكي",
-        "الإضاءة": "RGB ملونة",
-        "البلوتوث": "Bluetooth 5.3",
-        "الراديو": "FM",
-        "المداخل": "USB و TF Card و AUX",
-        "البطارية": "1200mAh",
-        "المميزات": "خاصية TWS"
-      },
-      "desc": "أسبيكر صغير"
-    },
-    {
-      "id": 1798413124363,
-      "title": "🔥🔊 CRASH X-BOOM 10100 🔊🔥",
-      "price": 4999,
-      "category": "صبات",
-      "images": [
-        "images/sub.jpg"
-      ],
-      "specs": {
-        "💰 السعر": "4999 جنيه بس! 🔥"
-      },
-      "desc": ""
-    }
-  ],
-  "categories": [
-    "Airbods",
-    "صبات"
-  ],
+  "products": [],
+  "categories": [],
   "catImages": {}
 }
