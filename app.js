@@ -18,6 +18,10 @@ function parseImages(raw){
   if(Array.isArray(raw))return raw.map(x=>String(x||"").trim()).filter(Boolean);
   return String(raw||"").split(/[\n,|]+/).map(x=>x.trim()).filter(Boolean);
 }
+function getProdThumb(p){
+  const imgs=parseImages(p?.images);
+  return imgs[0]||SVG;
+}
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(window._t);window._t=setTimeout(()=>t.style.display="none",1600)}
 function openSheet(id){
   if(id==="cartSheet")renderCart();
@@ -39,8 +43,8 @@ function fixImg(el){if(el.dataset.f)return;el.dataset.f=1;el.src=SVG}
 function getCatImg(name){
   const map=db.catImages||{};
   if(map[name])return map[name];
-  const p=(db.products||[]).find(x=>x.category===name && x.images && x.images[0]);
-  return p?p.images[0]:SVG;
+  const p=(db.products||[]).find(x=>x.category===name && parseImages(x.images).length);
+  return p?getProdThumb(p):SVG;
 }
 function getAllCategories(){
   const fromDB=Array.isArray(db.categories)?db.categories:[];
@@ -315,7 +319,8 @@ function renderCart(){
     const sub=Number(p.price)*i.qty;
     total+=sub;
     return `
-      <div class="row" style="gap:8px">
+      <div class="row" style="gap:10px">
+        <img class="cat-thumb" src="${getProdThumb(p)}" onerror="fixImg(this)">
         <div style="flex:1;min-width:0">
           <b>${p.title}</b><br>
           <small style="color:var(--muted)">${sub.toLocaleString("ar-EG")} ج.م</small>
@@ -409,6 +414,35 @@ function addProd(keepOpen=false){
   if(!keepOpen)closeSheet("adminSheet");
   toast("اتحفظ ("+db.products.length+" منتجات)");
 }
+function openEditProd(id){
+  const p=(db.products||[]).find(x=>x.id===id);
+  if(!p)return;
+  editingProdId=id;
+  document.getElementById("eTitle").value=p.title||"";
+  document.getElementById("ePrice").value=p.price||"";
+  document.getElementById("eCat").value=p.category||"";
+  document.getElementById("eImgs").value=parseImages(p.images).join("\n");
+  document.getElementById("eBest").checked=Boolean(p.best);
+  openSheet("editProdSheet");
+}
+function saveProdEdit(){
+  const p=(db.products||[]).find(x=>x.id===editingProdId);
+  if(!p)return;
+  const title=document.getElementById("eTitle").value.trim();
+  const price=Number(document.getElementById("ePrice").value);
+  const category=document.getElementById("eCat").value.trim()||"عام";
+  const imgs=parseImages(document.getElementById("eImgs").value);
+  if(!title||!price)return toast("أكمل الاسم والسعر");
+  p.title=title;
+  p.price=price;
+  p.category=category;
+  p.images=imgs.length?imgs:p.images||[SVG];
+  p.best=Boolean(document.getElementById("eBest").checked);
+  cardImgIdx[p.id]=0;
+  saveDB();
+  closeSheet("editProdSheet");
+  toast("تم تعديل المنتج");
+}
 function toggleBest(id){
   const p=(db.products||[]).find(x=>x.id===id);
   if(!p)return;
@@ -471,7 +505,7 @@ function renderAdminList(){
   const box=document.getElementById("adminList");
   if(cnt)cnt.textContent=list.length;
   if(!box)return;
-  box.innerHTML=list.map(p=>`<div class="row" style="gap:6px;align-items:center"><div style="flex:1;min-width:0"><b>${p.title}</b><br><small style="color:var(--muted)">${p.category} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="toggleBest(${p.id})" style="padding:6px 8px;border-radius:8px;background:${p.best?'#b91c1c':'#23232d'};color:#fff;border:none">${p.best?'★ مميز':'☆ مميز'}</button><button onclick="editProdSpecs(${p.id})" style="padding:6px 9px;border-radius:8px">مواصفات</button><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد منتجات</p>";
+  box.innerHTML=list.map(p=>`<div class="row" style="gap:8px;align-items:center"><img class="cat-thumb" src="${getProdThumb(p)}" onerror="fixImg(this)"><div style="flex:1;min-width:0"><b>${p.title}</b><br><small style="color:var(--muted)">${p.category} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="openEditProd(${p.id})" style="padding:6px 9px;border-radius:8px">تعديل</button><button onclick="toggleBest(${p.id})" style="padding:6px 8px;border-radius:8px;background:${p.best?'#b91c1c':'#23232d'};color:#fff;border:none">${p.best?'★ مميز':'☆ مميز'}</button><button onclick="editProdSpecs(${p.id})" style="padding:6px 9px;border-radius:8px">مواصفات</button><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد منتجات</p>";
 }
 async function resetSession(){
   localStorage.removeItem(KEY);
