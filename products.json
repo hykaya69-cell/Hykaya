@@ -3,77 +3,40 @@
   "hero": [],
   "products": [],
   "categories": [
-    {
-      "id": "chargers-cables",
-      "name": "شواحن وكابلات",
-      "subcategories": [
-        "شواحن سريعة",
-        "كابلات Type-C",
-        "كابلات Lightning"
-      ]
-    },
-    {
-      "id": "ac-speakers",
-      "name": "صبات كهرباء",
-      "subcategories": []
-    },
-    {
-      "id": "charging-speakers",
-      "name": "صبات شحن",
-      "subcategories": []
-    },
-    {
-      "id": "radios",
-      "name": "الراديوهات",
-      "subcategories": []
-    },
-    {
-      "id": "photo-gear",
-      "name": "أدوات تصوير",
-      "subcategories": []
-    },
-    {
-      "id": "gaming",
-      "name": "جيمنج",
-      "subcategories": []
-    },
-    {
-      "id": "playstation",
-      "name": "بلايستيشن",
-      "subcategories": []
-    },
-    {
-      "id": "bags",
-      "name": "شنط",
-      "subcategories": []
-    },
-    {
-      "id": "power-banks",
-      "name": "باور بانك",
-      "subcategories": []
-    },
-    {
-      "id": "headphones",
-      "name": "سماعات",
-      "subcategories": []
-    },
-    {
-      "id": "accessories",
-      "name": "إكسسوارات",
-      "subcategories": []
-    }
+    "شواحن وكابلات",
+    "صبات كهرباء",
+    "صبات شحن",
+    "الراديوهات",
+    "أدوات تصوير",
+    "جيمنج",
+    "بلايستيشن",
+    "شنط",
+    "باور بانك",
+    "سماعات",
+    "إكسسوارات"
   ],
+  "catSubs": {
+    "شواحن وكابلات": [
+      "شواحن سريعة",
+      "كابلات Type-C",
+      "كابلات Lightning"
+    ],
+    "بلايستيشن": [
+      "أذرع",
+      "إكسسوارات للأذرع"
+    ]
+  },
   "catImages": {
-    "chargers-cables": "",
-    "ac-speakers": "",
-    "charging-speakers": "",
-    "radios": "",
-    "photo-gear": "",
-    "gaming": "",
-    "playstation": "",
-    "bags": "",
-    "power-banks": "",
-    "headphones": "",
-    "accessories": ""
+    "شواحن وكابلات": "",
+    "صبات كهرباء": "",
+    "صبات شحن": "",
+    "الراديوهات": "",
+    "أدوات تصوير": "",
+    "جيمنج": "",
+    "بلايستيشن": "",
+    "شنط": "",
+    "باور بانك": "",
+    "سماعات": "",
+    "إكسسوارات": ""
   }
 }
