@@ -36,7 +36,14 @@
   <div class="backdrop" id="adminSheet" onclick="bgClose(event,'adminSheet')">
     <div class="sheet">
       <h3>إدارة المنتجات (<span id="adminCount">0</span>)</h3>
-      <input id="pTitle" placeholder="اسم المنتج">
+
+      <h4 style="margin:10px 0 6px">إعدادات واتساب</h4>
+      <div style="display:flex;gap:6px">
+        <input id="waInput" value="201020020343" placeholder="201020020343" style="flex:1">
+        <button onclick="saveWA()">حفظ الرقم</button>
+      </div>
+
+      <input id="pTitle" placeholder="اسم المنتج" style="margin-top:10px">
       <input id="pPrice" type="number" placeholder="السعر" style="margin-top:6px">
       <input id="pCat" list="catOptions" placeholder="المصنف" value="الراديوهات" style="margin-top:6px">
       <datalist id="catOptions"></datalist>
@@ -78,7 +85,7 @@
   <nav class="nav">
     <button onclick="setCat('')">الرئيسية</button>
     <button onclick="openCats()">المصنفات</button>
-    <a id="waLink" href="#" target="_blank" style="text-align:center;padding:8px;text-decoration:none;color:#16a34a;font-weight:700">واتساب</a>
+    <a id="waLink" href="https://wa.me/201020020343" target="_blank" style="text-align:center;padding:8px;text-decoration:none;color:#16a34a;font-weight:700">واتساب</a>
   </nav>
   <div class="toast" id="toast"></div>
   <script src="app.js"></script>
