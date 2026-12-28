@@ -60,6 +60,11 @@ button.wa{background:#15803d;color:#fff;border-color:#15803d}
 .cat-row:active{transform:scale(.98)}
 .cat-thumb{width:46px;height:46px;border-radius:12px;object-fit:cover;background:#111115;flex-shrink:0}
 
+.qty-box{display:flex;align-items:center;gap:6px}
+.qty-btn{width:30px;height:30px;padding:0;display:grid;place-items:center;border-radius:9px;font-size:15px}
+.qty-num{min-width:22px;text-align:center;font-weight:700}
+.cart-total{display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-weight:700;color:#f87171}
+
 .nav{
   position:fixed;left:12px;right:12px;bottom:10px;z-index:30;
   display:grid;grid-template-columns:repeat(3,1fr);
