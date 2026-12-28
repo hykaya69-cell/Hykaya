@@ -10,7 +10,7 @@
   <header>
     <div class="top">
       <div class="brand" onclick="brandTap()">
-        <div class="logo">H</div>
+        <img class="logo-img" src="./Hmm.jpg" alt="حكاية" onerror="fixImg(this)">
         <div>
           <div>hykaya store</div>
           <small style="color:var(--muted);font-size:11px">إكسسوارات • صوتيات</small>
@@ -19,6 +19,7 @@
       <button class="pri" onclick="openSheet('cartSheet')">السلة (<span id="cartCount">0</span>)</button>
     </div>
     <input id="q" type="search" placeholder="ابحث عن منتج أو مواصفات..." oninput="render()">
+    <div id="catBar" class="cat-bar"></div>
   </header>
 
   <section class="hero-wrap empty">
