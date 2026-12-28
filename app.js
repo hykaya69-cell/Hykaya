@@ -185,9 +185,19 @@ function render(){
   document.getElementById("grid").innerHTML=list.map(p=>`<article class="card"><img src="${(p.images&&p.images[0])||SVG}" onerror="fixImg(this)"><div class="card-b"><small>${p.category}</small><b>${p.title}</b><div class="price">${Number(p.price).toLocaleString("ar-EG")} ج.م</div><div class="foot"><button class="pri" onclick="addCart(${p.id})">أضف</button><button onclick="openDetail(${p.id})">المواصفات</button></div></div></article>`).join("")||"<p>لا توجد منتجات</p>";
 }
 function openDetail(id){
-  const p=db.products.find(x=>x.id===id);if(!p)return;
-  const rows=Object.entries(p.specs||{}).map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join("");
-  document.getElementById("detailBody").innerHTML=`<h3>${p.title}</h3><img src="${(p.images&&p.images[0])||SVG}" onerror="fixImg(this)" style="width:100%;height:220px;object-fit:cover;border-radius:12px"><p>${p.desc||""}</p>${rows}<button class="pri" style="width:100%;margin-top:10px" onclick="addCart(${p.id});closeSheet('detailSheet')">أضف للسلة</button>`;
+  const p=(db.products||[]).find(x=>x.id===id);if(!p)return;
+  const specEntries=Object.entries(p.specs||{}).filter(([,v])=>String(v||"").trim());
+  const rows=specEntries.length
+    ? specEntries.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join("")
+    : `<div class="row"><span>القسم</span><b>${p.category||"عام"}</b></div><div class="row"><span>السعر</span><b>${Number(p.price||0).toLocaleString("ar-EG")} ج.م</b></div>`;
+  const desc=String(p.desc||"").trim();
+  document.getElementById("detailBody").innerHTML=`
+    <h3>${p.title}</h3>
+    <img src="${(p.images&&p.images[0])||SVG}" onerror="fixImg(this)" style="width:100%;height:220px;object-fit:cover;border-radius:12px">
+    ${desc?`<p style="color:var(--muted);line-height:1.6">${desc}</p>`:""}
+    <div style="margin-top:8px">${rows}</div>
+    <button class="pri" style="width:100%;margin-top:12px" onclick="addCart(${p.id});closeSheet('detailSheet')">أضف للسلة</button>
+  `;
   openSheet("detailSheet");
 }
 function syncCartUI(){
@@ -314,6 +324,19 @@ function addProd(keepOpen=false){
   if(!keepOpen)closeSheet("adminSheet");
   toast("اتحفظ ("+db.products.length+" منتجات)");
 }
+function editProdSpecs(id){
+  const p=(db.products||[]).find(x=>x.id===id);if(!p)return;
+  const current=Object.entries(p.specs||{}).map(([k,v])=>`${k}: ${v}`).join("\n");
+  const nextText=prompt("المواصفات (مفتاح: قيمة في كل سطر):",current);
+  if(nextText===null)return;
+  const specs={};
+  nextText.split("\n").forEach(l=>{const[k,...r]=l.split(":");if(k&&r.length)specs[k.trim()]=r.join(":").trim()});
+  const nextDesc=prompt("وصف مختصر للمنتج:",p.desc||"");
+  p.specs=specs;
+  if(nextDesc!==null)p.desc=nextDesc.trim();
+  saveDB();
+  toast("تم تحديث المواصفات");
+}
 function addBulk(){
   const box=document.getElementById("pBulk");
   if(!box)return;
@@ -344,7 +367,7 @@ function renderAdminList(){
   const box=document.getElementById("adminList");
   if(cnt)cnt.textContent=list.length;
   if(!box)return;
-  box.innerHTML=list.map(p=>`<div class="row" style="gap:8px;align-items:center"><div style="flex:1"><b>${p.title}</b><br><small style="color:var(--muted)">${p.category} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد منتجات</p>";
+  box.innerHTML=list.map(p=>`<div class="row" style="gap:6px;align-items:center"><div style="flex:1;min-width:0"><b>${p.title}</b><br><small style="color:var(--muted)">${p.category} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="editProdSpecs(${p.id})" style="padding:6px 9px;border-radius:8px">مواصفات</button><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد منتجات</p>";
 }
 async function resetSession(){
   localStorage.removeItem(KEY);
