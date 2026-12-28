@@ -1,18 +1,25 @@
 const KEY="hykaya_v10",PIN="2026";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#18181c"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
-let db={whatsapp:"201020020343",hero:[],categories:[],products:[]},cart=[],cat="",taps=0,heroTimer=null;
+let db={whatsapp:"201020020343",hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",taps=0,heroIdx=0,heroTimer=null;
 
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(window._t);window._t=setTimeout(()=>t.style.display="none",1600)}
-function openSheet(id){if(id==="cartSheet")renderCart();if(id==="adminSheet"){renderCatOptions();renderCatAdmin();renderAdminList()}document.getElementById(id).classList.add("open")}
+function openSheet(id){if(id==="cartSheet")renderCart();if(id==="adminSheet"){renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList()}document.getElementById(id).classList.add("open")}
 function closeSheet(id){document.getElementById(id).classList.remove("open")}
 function bgClose(e,id){if(e.target.id===id)closeSheet(id)}
 function brandTap(){taps++;if(taps>=5){taps=0;if(prompt("الرقم السري")===PIN)openSheet("adminSheet")}}
 function fixImg(el){if(el.dataset.f)return;el.dataset.f=1;el.src=SVG}
 
+function getCatImg(name){
+  const map=db.catImages||{};
+  if(map[name])return map[name];
+  const p=(db.products||[]).find(x=>x.category===name && x.images && x.images[0]);
+  return p?p.images[0]:SVG;
+}
 function getAllCategories(){
   const fromDB=Array.isArray(db.categories)?db.categories:[];
+  const fromMap=Object.keys(db.catImages||{});
   const fromProds=(db.products||[]).map(p=>p.category).filter(Boolean);
-  return [...new Set([...fromDB,...fromProds])];
+  return [...new Set([...fromDB,...fromMap,...fromProds])];
 }
 function renderCatOptions(){
   const dl=document.getElementById("catOptions");
@@ -27,35 +34,116 @@ async function init(){
     if(saved&&Array.isArray(saved.products)&&saved.products.length)db=saved;
   }catch{}
   if(!Array.isArray(db.categories))db.categories=getAllCategories();
+  if(!db.catImages||typeof db.catImages!=="object")db.catImages={};
   document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
-  renderHero();render();renderCatOptions();renderCatAdmin();renderAdminList();
+  renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
 }
 function saveDB(){
   db.categories=getAllCategories();
   localStorage.setItem(KEY,JSON.stringify(db));
-  render();renderCatOptions();renderCatAdmin();renderAdminList();
+  renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
 }
 function setCat(c){cat=c;render()}
 function openCats(){
   const cats=getAllCategories();
-  document.getElementById("catsBody").innerHTML='<h3>المصنفات</h3>'+cats.map(c=>`<div class="row" onclick="setCat('${c.replace(/'/g,"\\'")}');closeSheet('catsSheet')"><b>${c}</b><span>عرض</span></div>`).join("");
+  document.getElementById("catsBody").innerHTML='<h3>المصنفات</h3>'+cats.map(c=>`
+    <div class="cat-row" onclick="setCat('${c.replace(/'/g,"\\'")}');closeSheet('catsSheet')">
+      <img class="cat-thumb" src="${getCatImg(c)}" onerror="fixImg(this)">
+      <b style="flex:1">${c}</b>
+      <span>عرض</span>
+    </div>
+  `).join("");
   openSheet("catsSheet");
+}
+
+function goHero(i){
+  const slides=db.hero||[];
+  if(!slides.length)return;
+  heroIdx=((i%slides.length)+slides.length)%slides.length;
+  document.querySelectorAll("#hero .slide").forEach((el,k)=>el.classList.toggle("active",k===heroIdx));
+  document.querySelectorAll("#heroDots .hero-dot").forEach((el,k)=>el.classList.toggle("active",k===heroIdx));
 }
 function renderHero(){
   const box=document.getElementById("hero");
-  const slides=db.hero||[];
-  box.innerHTML=slides.map(h=>`<div class="slide" onclick="setCat('${(h.cat||"").replace(/'/g,"\\'")}')"><img src="${h.img||SVG}" onerror="fixImg(this)"><div><b>${h.title}</b><small>${h.sub||""}</small></div></div>`).join("");
+  const dots=document.getElementById("heroDots");
+  const slides=Array.isArray(db.hero)?db.hero:[];
+  if(!slides.length){
+    box.innerHTML=`<div class="slide active"><img src="${SVG}"><div><b>hykaya store</b><small>أضف حصريات من الإدارة</small></div></div>`;
+    if(dots)dots.innerHTML="";
+    clearInterval(heroTimer);
+    return;
+  }
+  if(heroIdx>=slides.length)heroIdx=0;
+  box.innerHTML=slides.map((h,i)=>`
+    <div class="slide ${i===heroIdx?"active":""}" onclick="setCat('${(h.cat||"").replace(/'/g,"\\'")}')">
+      <img src="${h.img||SVG}" onerror="fixImg(this)">
+      <div><b>${h.title||""}</b><small>${h.sub||""}</small></div>
+    </div>
+  `).join("");
+  if(dots){
+    dots.innerHTML=slides.length>1?slides.map((_,i)=>`<button class="hero-dot ${i===heroIdx?"active":""}" onclick="goHero(${i})"></button>`).join(""):"" ;
+  }
   clearInterval(heroTimer);
   if(slides.length>1){
-    let idx=0;
-    heroTimer=setInterval(()=>{
-      if(box.matches(":hover"))return;
-      idx=(idx+1)%slides.length;
-      const el=box.children[idx];
-      if(el)box.scrollTo({left:el.offsetLeft-12,behavior:"smooth"});
-    },3800);
+    heroTimer=setInterval(()=>goHero(heroIdx+1),3600);
   }
 }
+
+function addHeroSlide(){
+  const title=(document.getElementById("hTitle")?.value||"").trim();
+  const sub=(document.getElementById("hSub")?.value||"").trim();
+  const c=(document.getElementById("hCat")?.value||"").trim();
+  const img=(document.getElementById("hImg")?.value||"").trim()||"images/golon-rx-bt89sq.jpg";
+  if(!title)return toast("اكتب عنوان الحصرية");
+  db.hero=Array.isArray(db.hero)?db.hero:[];
+  db.hero.push({title,sub,cat:c,img});
+  document.getElementById("hTitle").value="";
+  document.getElementById("hSub").value="";
+  document.getElementById("hImg").value="";
+  heroIdx=db.hero.length-1;
+  saveDB();
+  toast("تمت إضافة الحصرية");
+}
+function editHeroSlide(i){
+  const h=db.hero[i];if(!h)return;
+  const title=(prompt("عنوان الحصرية:",h.title||"")||"").trim();
+  if(!title)return;
+  const sub=(prompt("الوصف المختصر:",h.sub||"")||"").trim();
+  const c=(prompt("المصنف المرتبط:",h.cat||"")||"").trim();
+  const img=(prompt("مسار الصورة:",h.img||"images/golon-rx-bt89sq.jpg")||"").trim();
+  db.hero[i]={title,sub,cat:c,img:img||SVG};
+  saveDB();
+  toast("تم تعديل الحصرية");
+}
+function moveHeroSlide(i,dir){
+  const j=i+dir;
+  if(j<0||j>=db.hero.length)return;
+  const tmp=db.hero[i];db.hero[i]=db.hero[j];db.hero[j]=tmp;
+  heroIdx=j;
+  saveDB();
+}
+function deleteHeroSlide(i){
+  db.hero.splice(i,1);
+  if(heroIdx>=db.hero.length)heroIdx=0;
+  saveDB();
+  toast("تم حذف الحصرية");
+}
+function renderHeroAdmin(){
+  const box=document.getElementById("heroAdminList");
+  if(!box)return;
+  const slides=db.hero||[];
+  box.innerHTML=slides.map((h,i)=>`
+    <div class="cat-row">
+      <img class="cat-thumb" src="${h.img||SVG}" onerror="fixImg(this)">
+      <div style="flex:1;min-width:0"><b>${h.title}</b><br><small style="color:#71717a">${h.cat||"بدون مصنف"}</small></div>
+      <button onclick="moveHeroSlide(${i},-1)" style="padding:5px 7px">↑</button>
+      <button onclick="moveHeroSlide(${i},1)" style="padding:5px 7px">↓</button>
+      <button onclick="editHeroSlide(${i})" style="padding:5px 8px">تعديل</button>
+      <button onclick="deleteHeroSlide(${i})" style="background:#991b1b;color:#fff;border:none;padding:5px 8px;border-radius:8px">حذف</button>
+    </div>
+  `).join("")||"<p>لا توجد حصريات</p>";
+}
+
 function render(){
   const q=(document.getElementById("q").value||"").trim().toLowerCase();
   const list=(db.products||[]).filter(p=>(!cat||p.category===cat)&&(!q||(p.title+" "+p.category+" "+(p.desc||"")).toLowerCase().includes(q)));
@@ -77,32 +165,45 @@ function sendWA(){
   const msg=["طلب - hykaya store","الاسم: "+cName.value,"العنوان: "+cAddr.value,"الهاتف: "+cPhone.value,...lines].join("\n");
   open("https://wa.me/"+db.whatsapp+"?text="+encodeURIComponent(msg),"_blank");
 }
+
 function addCategory(){
-  const inp=document.getElementById("newCatName");
-  const name=(inp?.value||"").trim();
+  const nameEl=document.getElementById("newCatName");
+  const imgEl=document.getElementById("newCatImg");
+  const name=(nameEl?.value||"").trim();
+  const img=(imgEl?.value||"").trim();
   if(!name)return toast("اكتب اسم المصنف");
   db.categories=getAllCategories();
   if(!db.categories.includes(name))db.categories.unshift(name);
-  inp.value="";
+  db.catImages=db.catImages||{};
+  if(img)db.catImages[name]=img;
+  nameEl.value="";imgEl.value="";
   saveDB();
-  toast("تمت إضافة المصنف");
+  toast("تم حفظ المصنف");
 }
 function renameCategory(oldName){
   const next=(prompt("الاسم الجديد للمصنف:",oldName)||"").trim();
-  if(!next||next===oldName)return;
-  db.categories=getAllCategories().map(c=>c===oldName?next:c);
-  db.categories=[...new Set(db.categories)];
-  (db.products||[]).forEach(p=>{if(p.category===oldName)p.category=next});
-  (db.hero||[]).forEach(h=>{if(h.cat===oldName)h.cat=next});
-  if(cat===oldName)cat=next;
+  if(!next)return;
+  const curImg=(db.catImages||{})[oldName]||"";
+  const nextImg=(prompt("مسار صورة المصنف (مثل images/radio.jpg):",curImg)||"").trim();
+  db.catImages=db.catImages||{};
+  if(next!==oldName){
+    db.categories=getAllCategories().map(c=>c===oldName?next:c);
+    db.categories=[...new Set(db.categories)];
+    delete db.catImages[oldName];
+    (db.products||[]).forEach(p=>{if(p.category===oldName)p.category=next});
+    (db.hero||[]).forEach(h=>{if(h.cat===oldName)h.cat=next});
+    if(cat===oldName)cat=next;
+  }
+  if(nextImg)db.catImages[next]=nextImg;
   saveDB();
-  toast("تم تعديل المصنف");
+  toast("تم تحديث المصنف");
 }
 function deleteCategory(name){
   const fallback="عام";
   (db.products||[]).forEach(p=>{if(p.category===name)p.category=fallback});
   (db.hero||[]).forEach(h=>{if(h.cat===name)h.cat=""});
   db.categories=getAllCategories().filter(c=>c!==name);
+  if(db.catImages)delete db.catImages[name];
   if(cat===name)cat="";
   saveDB();
   toast("تم حذف المصنف");
@@ -111,8 +212,16 @@ function renderCatAdmin(){
   const box=document.getElementById("catAdminList");
   if(!box)return;
   const cats=getAllCategories();
-  box.innerHTML=cats.map(c=>`<div class="row" style="gap:6px;align-items:center"><b style="flex:1">${c}</b><button onclick="renameCategory('${c.replace(/'/g,"\\'")}')" style="padding:5px 9px;border-radius:8px;border:1px solid #ccc">تعديل</button><button onclick="deleteCategory('${c.replace(/'/g,"\\'")}')" style="background:#991b1b;color:#fff;border:none;padding:5px 9px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد مصنفات</p>";
+  box.innerHTML=cats.map(c=>`
+    <div class="cat-row">
+      <img class="cat-thumb" src="${getCatImg(c)}" onerror="fixImg(this)">
+      <div style="flex:1;min-width:0"><b>${c}</b><br><small style="color:#71717a;word-break:break-all">${(db.catImages||{})[c]||"تلقائي من المنتجات"}</small></div>
+      <button onclick="renameCategory('${c.replace(/'/g,"\\'")}')" style="padding:5px 9px;border-radius:8px">تعديل</button>
+      <button onclick="deleteCategory('${c.replace(/'/g,"\\'")}')" style="background:#991b1b;color:#fff;border:none;padding:5px 9px;border-radius:8px">حذف</button>
+    </div>
+  `).join("")||"<p>لا توجد مصنفات</p>";
 }
+
 function addProd(keepOpen=false){
   const title=pTitle.value.trim(),price=Number(pPrice.value);
   if(!title||!price)return toast("أكمل الاسم والسعر");
@@ -121,8 +230,8 @@ function addProd(keepOpen=false){
   const img=(pImg.value.trim()||"images/golon-rx-bt89sq.jpg");
   const category=pCat.value.trim()||"عام";
   db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category,images:[img],specs,desc:""});
-  saveDB();
   pTitle.value="";pPrice.value="";pImg.value="";pSpecs.value="";
+  saveDB();
   if(!keepOpen)closeSheet("adminSheet");
   toast("اتحفظ ("+db.products.length+" منتجات)");
 }
@@ -161,17 +270,19 @@ function renderAdminList(){
 async function resetSession(){
   localStorage.removeItem(KEY);
   try{const r=await fetch("./products.json?v="+Date.now(),{cache:"no-store"});if(r.ok)db=await r.json()}catch{}
-  renderHero();saveDB();toast("تم التصفير");
+  heroIdx=0;
+  saveDB();
+  toast("تم التصفير");
 }
 function downloadJSON(){
   const saved=JSON.parse(localStorage.getItem(KEY)||"null");
-  const data=saved?.products?.length?saved:db;
+  const data=saved?.products?saved:db;
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
   a.href=url;a.download="products.json";
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
-  toast("تم تحميل "+data.products.length+" منتج");
+  toast("تم تحميل "+(data.products||[]).length+" منتج");
 }
 init();
