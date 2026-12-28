@@ -4,111 +4,152 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>hykaya store</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <header>
     <div class="top">
-      <div class="brand" onclick="brandTap()"><div class="logo">HM</div><div>hykaya store</div></div>
+      <div class="brand" onclick="brandTap()">
+        <div class="logo">H</div>
+        <div>
+          <div>hykaya store</div>
+          <small style="color:var(--muted);font-size:11px">إكسسوارات • صوتيات</small>
+        </div>
+      </div>
       <button class="pri" onclick="openSheet('cartSheet')">السلة (<span id="cartCount">0</span>)</button>
     </div>
-    <input id="q" placeholder="ابحث عن منتج أو مواصفات..." oninput="render()">
+    <input id="q" type="search" placeholder="ابحث عن منتج أو مواصفات..." oninput="render()">
   </header>
 
-  <section class="hero-wrap">
-    <div class="hero" id="hero"></div>
-    <div class="hero-dots" id="heroDots"></div>
+  <section class="hero-wrap empty">
+    <div id="hero" class="hero"></div>
+    <div id="heroDots" class="hero-dots"></div>
   </section>
-  <main class="grid" id="grid"></main>
 
-  <div class="backdrop" id="detailSheet" onclick="bgClose(event,'detailSheet')"><div class="sheet" id="detailBody"></div></div>
-  <div class="backdrop" id="catsSheet" onclick="bgClose(event,'catsSheet')"><div class="sheet" id="catsBody"></div></div>
-  <div class="backdrop" id="cartSheet" onclick="bgClose(event,'cartSheet')">
+  <main>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <nav class="nav" style="--nav-i:0">
+    <div class="nav-indicator"></div>
+    <button class="nav-btn active" data-idx="0" onclick="setCat('');setNav(0)">
+      <span class="ico">⌂</span>
+      <span>الرئيسية</span>
+    </button>
+    <button class="nav-btn" data-idx="1" onclick="setNav(1);openCats()">
+      <span class="ico">⊞</span>
+      <span>الأقسام</span>
+    </button>
+    <a id="waLink" class="nav-btn nav-contact" data-idx="2" href="https://wa.me/201020020343" target="_blank" rel="noopener">
+      <span class="ico">✆</span>
+      <span>واتساب</span>
+    </a>
+  </nav>
+
+  <div id="catsSheet" class="backdrop" onclick="bgClose(event,'catsSheet')">
     <div class="sheet">
-      <h3>السلة</h3>
+      <div id="catsBody"></div>
+      <button style="width:100%;margin-top:12px" onclick="closeSheet('catsSheet')">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="detailSheet" class="backdrop" onclick="bgClose(event,'detailSheet')">
+    <div class="sheet">
+      <div id="detailBody"></div>
+      <button style="width:100%;margin-top:10px" onclick="closeSheet('detailSheet')">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="cartSheet" class="backdrop" onclick="bgClose(event,'cartSheet')">
+    <div class="sheet">
+      <h3>سلة المشتريات</h3>
       <div id="cartBody"></div>
-      <input id="cName" placeholder="الاسم الثلاثي" style="margin-top:8px">
-      <input id="cAddr" placeholder="العنوان" style="margin-top:6px">
-      <input id="cPhone" placeholder="رقم التواصل" style="margin-top:6px">
-      <button class="wa" style="width:100%;margin-top:10px" onclick="sendWA()">إرسال الطلب</button>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+        <input id="cName" placeholder="الاسم">
+        <input id="cAddr" placeholder="العنوان">
+        <input id="cPhone" placeholder="رقم الهاتف">
+        <button class="wa" onclick="sendWA()">إرسال الطلب عبر واتساب</button>
+        <button onclick="closeSheet('cartSheet')">إغلاق</button>
+      </div>
     </div>
   </div>
-  <div class="backdrop" id="adminSheet" onclick="bgClose(event,'adminSheet')">
+
+  <div id="specsSheet" class="backdrop" onclick="bgClose(event,'specsSheet')">
     <div class="sheet">
-      <h3>إدارة المنتجات (<span id="adminCount">0</span>)</h3>
-
-      <h4 style="margin:10px 0 6px">رقم التواصل</h4>
-      <div style="display:flex;gap:6px">
-        <input id="waInput" value="201020020343" placeholder="201020020343" style="flex:1">
-        <button onclick="saveWA()">حفظ الرقم</button>
-      </div>
-
-      <input id="pTitle" placeholder="اسم المنتج" style="margin-top:10px">
-      <input id="pPrice" type="number" placeholder="السعر" style="margin-top:6px">
-      <input id="pCat" list="catOptions" placeholder="المصنف" value="الراديوهات" style="margin-top:6px">
-      <datalist id="catOptions"></datalist>
-      <input id="pImg" placeholder="مسار الصورة مثل images/golon-rx-bt89sq.jpg" style="margin-top:6px">
-      <textarea id="pSpecs" rows="2" placeholder="مفتاح: قيمة (كل سطر مواصفة)" style="margin-top:6px"></textarea>
-      <div style="display:flex;gap:6px;margin-top:8px">
-        <button class="pri" style="flex:1" onclick="addProd(true)">حفظ وإضافة تاني</button>
-        <button style="flex:1" onclick="addProd(false)">حفظ وإغلاق</button>
-      </div>
-      <textarea id="pBulk" rows="3" placeholder="إضافة سريعة (سطر لكل منتج): الاسم | السعر | المصنف | images/x.jpg" style="margin-top:8px"></textarea>
-      <button style="width:100%;margin-top:6px" onclick="addBulk()">إضافة الكل من السطور</button>
-
-      <h4 style="margin:14px 0 6px">إدارة الحصريات (البانر العلوي)</h4>
-      <input id="hTitle" placeholder="عنوان الحصرية">
-      <input id="hSub" placeholder="وصف مختصر" style="margin-top:6px">
-      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-        <input id="hCat" list="catOptions" placeholder="المصنف المرتبط" style="flex:1;min-width:130px">
-        <input id="hImg" placeholder="images/hero.jpg" style="flex:1;min-width:130px">
-        <button class="pri" onclick="addHeroSlide()">إضافة</button>
-      </div>
-      <div id="heroAdminList" style="margin-top:8px"></div>
-
-      <h4 style="margin:14px 0 6px">إدارة المصنفات</h4>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <input id="newCatName" placeholder="اسم مصنف جديد" style="flex:1;min-width:130px">
-        <input id="newCatImg" placeholder="images/cat-radio.jpg" style="flex:1;min-width:130px">
-        <button class="pri" onclick="addCategory()">إضافة</button>
-      </div>
-      <div id="catAdminList" style="margin-top:8px"></div>
-
-      <div style="display:flex;gap:6px;margin-top:10px">
-        <button style="flex:1" onclick="downloadJSON()">تحميل products.json</button>
-        <button style="flex:1" onclick="resetSession()">تصفير الجلسة</button>
-      </div>
-      <div id="adminList" style="margin-top:12px"></div>
-    </div>
-  </div>
-  <div class="backdrop" id="specsSheet" onclick="bgClose(event,'specsSheet')">
-    <div class="sheet">
-      <h3 id="specsTitle">تعديل المواصفات</h3>
-      <textarea id="editSpecsText" rows="5" placeholder="مفتاح: قيمة (كل سطر مواصفة)"></textarea>
-      <input id="editSpecsDesc" placeholder="وصف مختصر للمنتج" style="margin-top:8px">
-      <div style="display:flex;gap:6px;margin-top:10px">
-        <button class="pri" style="flex:1" onclick="saveProdSpecs()">حفظ المواصفات</button>
+      <h3 id="specsTitle">المواصفات</h3>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <textarea id="editSpecsText" rows="5" placeholder="مثال:&#10;البطارية: 3600mAh&#10;البلوتوث: 5.3"></textarea>
+        <textarea id="editSpecsDesc" rows="3" placeholder="وصف المنتج..."></textarea>
+        <button class="pri" onclick="saveProdSpecs()">حفظ المواصفات</button>
         <button onclick="closeSheet('specsSheet')">إلغاء</button>
       </div>
     </div>
   </div>
 
-  <nav class="nav" data-active="0">
-    <div class="nav-indicator" id="navIndicator"></div>
-    <button class="nav-btn active" data-idx="0" onclick="setCat('');setNav(0)">
-      <span class="ico">⌂</span>
-      <span>الرئيسية</span>
-    </button>
-    <button class="nav-btn" data-idx="1" onclick="openCats();setNav(1)">
-      <span class="ico">❖</span>
-      <span>الأقسام</span>
-    </button>
-    <a class="nav-btn nav-contact" id="waLink" href="https://wa.me/201020020343" target="_blank">
-      <span class="ico">↗</span>
-      <span>تواصل</span>
-    </a>
-  </nav>
-  <div class="toast" id="toast"></div>
-  <script src="app.js"></script>
+  <div id="adminSheet" class="backdrop" onclick="bgClose(event,'adminSheet')">
+    <div class="sheet">
+      <h3>لوحة الإدارة</h3>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+        <b>رقم واتساب الطلبات</b>
+        <div style="display:flex;gap:8px">
+          <input id="waInput" placeholder="2010xxxxxxxx">
+          <button class="pri" onclick="saveWA()">حفظ</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+        <b>إضافة منتج</b>
+        <input id="pTitle" placeholder="اسم المنتج">
+        <input id="pPrice" type="number" placeholder="السعر بالجنيه">
+        <input id="pCat" list="catOptions" placeholder="المصنف">
+        <datalist id="catOptions"></datalist>
+        <textarea id="pImg" rows="2" placeholder="روابط الصور (سطر لكل صورة أو مفصولة بفاصلة)"></textarea>
+        <textarea id="pSpecs" rows="3" placeholder="المواصفات (مفتاح: قيمة في كل سطر)"></textarea>
+        <div style="display:flex;gap:8px">
+          <button class="pri" style="flex:1" onclick="addProd(false)">حفظ وإغلاق</button>
+          <button style="flex:1" onclick="addProd(true)">حفظ وإضافة آخر</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+        <b>إضافة جماعية</b>
+        <textarea id="pBulk" rows="3" placeholder="الاسم | السعر | القسم | رابط1 | رابط2"></textarea>
+        <button onclick="addBulk()">إضافة السطور</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+        <b>الحصريات (البانر)</b>
+        <input id="hTitle" placeholder="عنوان الحصرية">
+        <input id="hSub" placeholder="وصف مختصر">
+        <input id="hCat" list="catOptions" placeholder="المصنف المرتبط">
+        <input id="hImg" placeholder="مسار صورة البانر">
+        <button onclick="addHeroSlide()">إضافة حصرية</button>
+        <div id="heroAdminList"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+        <b>الأقسام</b>
+        <input id="newCatName" placeholder="اسم القسم">
+        <input id="newCatImg" placeholder="مسار صورة القسم (اختياري)">
+        <button onclick="addCategory()">حفظ القسم</button>
+        <div id="catAdminList"></div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <b>المنتجات (<span id="adminCount">0</span>)</b>
+        <div id="adminList"></div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button onclick="downloadJSON()">تحميل products.json</button>
+        <button onclick="resetSession()">تصفير الجلسة</button>
+        <button onclick="closeSheet('adminSheet')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="./app.js"></script>
 </body>
 </html>
