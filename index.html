@@ -81,6 +81,17 @@
       <div id="adminList" style="margin-top:12px"></div>
     </div>
   </div>
+  <div class="backdrop" id="specsSheet" onclick="bgClose(event,'specsSheet')">
+    <div class="sheet">
+      <h3 id="specsTitle">تعديل المواصفات</h3>
+      <textarea id="editSpecsText" rows="5" placeholder="مفتاح: قيمة (كل سطر مواصفة)"></textarea>
+      <input id="editSpecsDesc" placeholder="وصف مختصر للمنتج" style="margin-top:8px">
+      <div style="display:flex;gap:6px;margin-top:10px">
+        <button class="pri" style="flex:1" onclick="saveProdSpecs()">حفظ المواصفات</button>
+        <button onclick="closeSheet('specsSheet')">إلغاء</button>
+      </div>
+    </div>
+  </div>
 
   <nav class="nav" data-active="0">
     <div class="nav-indicator" id="navIndicator"></div>
