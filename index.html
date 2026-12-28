@@ -13,10 +13,13 @@
         <img class="logo-img" src="./Hmm.jpg" alt="حكاية" onerror="fixImg(this)">
         <div>hykaya store</div>
       </div>
-      <button class="pri cart-btn" onclick="openSheet('cartSheet')">
-        <span class="cart-ico">🛒</span>
-        <span>السلة (<span id="cartCount">0</span>)</span>
-      </button>
+      <div class="top-actions">
+        <button id="themeBtn" class="theme-btn" type="button" onclick="toggleTheme()" aria-label="تبديل اللون" title="تبديل الوضع">☀️</button>
+        <button class="pri cart-btn" onclick="openSheet('cartSheet')">
+          <span class="cart-ico">🛒</span>
+          <span>السلة (<span id="cartCount">0</span>)</span>
+        </button>
+      </div>
     </div>
     <input id="q" type="search" placeholder="ابحث عن منتج أو مواصفات..." oninput="render()">
     <div id="catBar" class="cat-bar"></div>
