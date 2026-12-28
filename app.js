@@ -190,9 +190,52 @@ function openDetail(id){
   document.getElementById("detailBody").innerHTML=`<h3>${p.title}</h3><img src="${(p.images&&p.images[0])||SVG}" onerror="fixImg(this)" style="width:100%;height:220px;object-fit:cover;border-radius:12px"><p>${p.desc||""}</p>${rows}<button class="pri" style="width:100%;margin-top:10px" onclick="addCart(${p.id});closeSheet('detailSheet')">أضف للسلة</button>`;
   openSheet("detailSheet");
 }
-function addCart(id){const i=cart.find(x=>x.id===id);if(i)i.qty++;else cart.push({id,qty:1});document.getElementById("cartCount").textContent=cart.reduce((s,x)=>s+x.qty,0);toast("تمت الإضافة")}
+function syncCartUI(){
+  const totalQty=cart.reduce((s,x)=>s+x.qty,0);
+  document.getElementById("cartCount").textContent=totalQty;
+}
+function addCart(id){
+  const i=cart.find(x=>x.id===id);
+  if(i)i.qty++;
+  else cart.push({id,qty:1});
+  syncCartUI();
+  toast("تمت الإضافة");
+}
+function changeQty(id,delta){
+  const idx=cart.findIndex(x=>x.id===id);
+  if(idx===-1)return;
+  cart[idx].qty+=delta;
+  if(cart[idx].qty<=0)cart.splice(idx,1);
+  syncCartUI();
+  renderCart();
+}
 function renderCart(){
-  document.getElementById("cartBody").innerHTML=cart.map(i=>{const p=db.products.find(x=>x.id===i.id);return p?`<div class="row"><b>${p.title} × ${i.qty}</b><span>${p.price*i.qty} ج.م</span></div>`:""}).join("")||"السلة فارغة";
+  const box=document.getElementById("cartBody");
+  if(!cart.length){
+    box.innerHTML='<p style="color:var(--muted)">السلة فارغة</p>';
+    return;
+  }
+  let total=0;
+  const rows=cart.map(i=>{
+    const p=(db.products||[]).find(x=>x.id===i.id);
+    if(!p)return "";
+    const sub=Number(p.price)*i.qty;
+    total+=sub;
+    return `
+      <div class="row" style="gap:8px">
+        <div style="flex:1;min-width:0">
+          <b>${p.title}</b><br>
+          <small style="color:var(--muted)">${sub.toLocaleString("ar-EG")} ج.م</small>
+        </div>
+        <div class="qty-box">
+          <button class="qty-btn" onclick="changeQty(${p.id},-1)">-</button>
+          <span class="qty-num">${i.qty}</span>
+          <button class="qty-btn pri" onclick="changeQty(${p.id},1)">+</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+  box.innerHTML=rows+`<div class="cart-total"><span>الإجمالي</span><span>${total.toLocaleString("ar-EG")} ج.م</span></div>`;
 }
 function sendWA(){
   if(!cart.length)return toast("السلة فارغة");
@@ -291,7 +334,7 @@ function addBulk(){
 function deleteProd(id){
   db.products=db.products.filter(p=>p.id!==id);
   cart=cart.filter(c=>c.id!==id);
-  document.getElementById("cartCount").textContent=cart.reduce((s,x)=>s+x.qty,0);
+  syncCartUI();
   saveDB();
   toast("اتحذف");
 }
