@@ -1,6 +1,7 @@
 const KEY="hykaya_v10",PIN="2026",DEFAULT_WA="201020020343";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#15151a"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
 let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",taps=0,heroIdx=0,heroTimer=null,editingProdId=null;
+const cardImgIdx={};
 
 function setNav(i){
   const nav=document.querySelector(".nav");
@@ -12,6 +13,10 @@ function normalizeWA(v){
   if(!d)return DEFAULT_WA;
   if(d.startsWith("01")&&d.length===11)return "2"+d;
   return d;
+}
+function parseImages(raw){
+  if(Array.isArray(raw))return raw.map(x=>String(x||"").trim()).filter(Boolean);
+  return String(raw||"").split(/[\n,|]+/).map(x=>x.trim()).filter(Boolean);
 }
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(window._t);window._t=setTimeout(()=>t.style.display="none",1600)}
 function openSheet(id){
@@ -181,13 +186,45 @@ function renderHeroAdmin(){
   `).join("")||"<p>لا توجد حصريات</p>";
 }
 
+function slideCard(e,id,delta){
+  e.stopPropagation();
+  const p=(db.products||[]).find(x=>x.id===id);if(!p)return;
+  const imgs=parseImages(p.images);
+  if(imgs.length<=1)return;
+  const cur=cardImgIdx[id]||0;
+  cardImgIdx[id]=((cur+delta)%imgs.length+imgs.length)%imgs.length;
+  render();
+}
 function render(){
   const q=(document.getElementById("q").value||"").trim().toLowerCase();
   const list=(db.products||[]).filter(p=>(!cat||p.category===cat)&&(!q||(p.title+" "+p.category+" "+(p.desc||"")).toLowerCase().includes(q)));
-  document.getElementById("grid").innerHTML=list.map(p=>`<article class="card"><img src="${(p.images&&p.images[0])||SVG}" onerror="fixImg(this)"><div class="card-b"><small>${p.category}</small><b>${p.title}</b><div class="price">${Number(p.price).toLocaleString("ar-EG")} ج.م</div><div class="foot"><button class="pri" onclick="addCart(${p.id})">أضف</button><button onclick="openDetail(${p.id})">المواصفات</button></div></div></article>`).join("")||"<p>لا توجد منتجات</p>";
+  document.getElementById("grid").innerHTML=list.map(p=>{
+    const imgs=parseImages(p.images);
+    const listImgs=imgs.length?imgs:[SVG];
+    const idx=(cardImgIdx[p.id]||0)%listImgs.length;
+    const multi=listImgs.length>1;
+    return `<article class="card">
+      <div class="card-slider">
+        <img src="${listImgs[idx]}" onerror="fixImg(this)" onclick="openDetail(${p.id})">
+        ${multi?`
+          <button class="card-nav prev" onclick="slideCard(event,${p.id},-1)">‹</button>
+          <button class="card-nav next" onclick="slideCard(event,${p.id},1)">›</button>
+          <div class="card-dots">${listImgs.map((_,k)=>`<span class="card-dot ${k===idx?"active":""}"></span>`).join("")}</div>
+        `:""}
+      </div>
+      <div class="card-b">
+        <small>${p.category}</small>
+        <b>${p.title}</b>
+        <div class="price">${Number(p.price).toLocaleString("ar-EG")} ج.م</div>
+        <div class="foot"><button class="pri" onclick="addCart(${p.id})">أضف</button><button onclick="openDetail(${p.id})">المواصفات</button></div>
+      </div>
+    </article>`;
+  }).join("")||"<p>لا توجد منتجات</p>";
 }
 function openDetail(id){
   const p=(db.products||[]).find(x=>x.id===id);if(!p)return;
+  const imgs=parseImages(p.images);
+  const gallery=(imgs.length?imgs:[SVG]).map(src=>`<img src="${src}" onerror="fixImg(this)" style="flex:0 0 88%;height:220px;object-fit:cover;border-radius:12px;scroll-snap-align:center">`).join("");
   const specEntries=Object.entries(p.specs||{}).filter(([,v])=>String(v||"").trim());
   const rows=specEntries.length
     ? specEntries.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join("")
@@ -195,7 +232,7 @@ function openDetail(id){
   const desc=String(p.desc||"").trim();
   document.getElementById("detailBody").innerHTML=`
     <h3>${p.title}</h3>
-    <img src="${(p.images&&p.images[0])||SVG}" onerror="fixImg(this)" style="width:100%;height:220px;object-fit:cover;border-radius:12px">
+    <div style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px">${gallery}</div>
     ${desc?`<p style="color:var(--muted);line-height:1.6">${desc}</p>`:""}
     <div style="margin-top:8px">${rows}</div>
     <button class="pri" style="width:100%;margin-top:12px" onclick="addCart(${p.id});closeSheet('detailSheet')">أضف للسلة</button>
@@ -318,9 +355,9 @@ function addProd(keepOpen=false){
   if(!title||!price)return toast("أكمل الاسم والسعر");
   const specs={};
   pSpecs.value.split("\n").forEach(l=>{const[k,...r]=l.split(":");if(k&&r.length)specs[k.trim()]=r.join(":").trim()});
-  const img=(pImg.value.trim()||"images/golon-rx-bt89sq.jpg");
+  const imgs=parseImages(pImg.value);
   const category=pCat.value.trim()||"عام";
-  db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category,images:[img],specs,desc:""});
+  db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category,images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs,desc:""});
   pTitle.value="";pPrice.value="";pImg.value="";pSpecs.value="";
   saveDB();
   if(!keepOpen)closeSheet("adminSheet");
@@ -356,9 +393,10 @@ function addBulk(){
   if(!lines.length)return toast("اكتب سطور الأول");
   let added=0;
   lines.forEach((line,i)=>{
-    const[title,price,catName,img]=line.split("|").map(x=>(x||"").trim());
+    const[title,price,catName,...imgParts]=line.split("|").map(x=>(x||"").trim());
+    const imgs=parseImages(imgParts.join("|"));
     if(!title||!Number(price))return;
-    db.products.unshift({id:Date.now()+i,title,price:Number(price),category:catName||pCat.value||"عام",images:[img||"images/golon-rx-bt89sq.jpg"],specs:{},desc:""});
+    db.products.unshift({id:Date.now()+i,title,price:Number(price),category:catName||pCat.value||"عام",images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs:{},desc:""});
     added++;
   });
   if(!added)return toast("صيغة السطور غير صحيحة");
@@ -369,6 +407,7 @@ function addBulk(){
 function deleteProd(id){
   db.products=db.products.filter(p=>p.id!==id);
   cart=cart.filter(c=>c.id!==id);
+  delete cardImgIdx[id];
   syncCartUI();
   saveDB();
   toast("اتحذف");
