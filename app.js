@@ -1,7 +1,20 @@
-const KEY="hykaya_v10",PIN="2026",DEFAULT_WA="201020020343";
+const KEY="hykaya_v10",THEME_KEY="hykaya_theme",PIN="2026",DEFAULT_WA="201020020343";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#141419"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
 let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null;
 const cardImgIdx={};
+
+function applyTheme(t){
+  const light=t==="light";
+  document.body.classList.toggle("light",light);
+  const btn=document.getElementById("themeBtn");
+  if(btn)btn.textContent=light?"🌙":"☀️";
+  try{localStorage.setItem(THEME_KEY,light?"light":"dark");}catch{}
+}
+function toggleTheme(){
+  const next=document.body.classList.contains("light")?"dark":"light";
+  applyTheme(next);
+  toast(next==="light"?"الوضع النهاري":"الوضع الليلي");
+}
 
 function setNav(i){
   const nav=document.querySelector(".nav");
@@ -68,6 +81,7 @@ function renderCatBar(){
 }
 
 async function init(){
+  try{applyTheme(localStorage.getItem(THEME_KEY)||"dark");}catch{applyTheme("dark");}
   try{const r=await fetch("./products.json?v="+Date.now(),{cache:"no-store"});if(r.ok)db=await r.json()}catch{}
   try{
     const saved=JSON.parse(localStorage.getItem(KEY)||"null");
