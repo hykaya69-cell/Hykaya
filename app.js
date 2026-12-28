@@ -1,6 +1,6 @@
 const KEY="hykaya_v10",PIN="2026",DEFAULT_WA="201020020343";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#141419"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
-let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",taps=0,heroIdx=0,heroTimer=null,editingProdId=null;
+let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null;
 const cardImgIdx={};
 
 function setNav(i){
@@ -30,7 +30,7 @@ function openSheet(id){
 }
 function closeSheet(id){
   document.getElementById(id).classList.remove("open");
-  if(id==="catsSheet"&&!cat)setNav(0);
+  if(id==="catsSheet"&&!cat)setNav(mode==="best"?2:0);
 }
 function bgClose(e,id){if(e.target.id===id)closeSheet(id)}
 function brandTap(){taps++;if(taps>=5){taps=0;if(prompt("الرقم السري")===PIN)openSheet("adminSheet")}}
@@ -59,7 +59,7 @@ function renderCatBar(){
   const cats=getAllCategories();
   const chips=[{label:"الكل",val:""},...cats.map(c=>({label:c,val:c}))];
   bar.innerHTML=chips.map(ch=>`
-    <button class="cat-chip ${cat===ch.val?"active":""}" onclick="setCat('${ch.val.replace(/'/g,"\\'")}');setNav(ch.val?1:0)">${ch.label}</button>
+    <button class="cat-chip ${cat===ch.val&&mode!=="best"?"active":""}" onclick="mode='all';setCat('${ch.val.replace(/'/g,"\\'")}');setNav(ch.val?1:0)">${ch.label}</button>
   `).join("");
 }
 
@@ -92,6 +92,18 @@ function saveWA(){
   saveDB();
   toast("تم حفظ الرقم");
 }
+function setMode(m){
+  mode=m;
+  if(m==="all")cat="";
+  renderCatBar();
+  const grid=document.getElementById("grid");
+  if(grid){
+    grid.classList.add("switching");
+    setTimeout(()=>{render();grid.classList.remove("switching");},120);
+  }else{
+    render();
+  }
+}
 function setCat(c){
   cat=c;
   renderCatBar();
@@ -106,7 +118,7 @@ function setCat(c){
 function openCats(){
   const cats=getAllCategories();
   document.getElementById("catsBody").innerHTML='<h3>الأقسام</h3>'+cats.map(c=>`
-    <div class="cat-row" onclick="setCat('${c.replace(/'/g,"\\'")}');closeSheet('catsSheet')">
+    <div class="cat-row" onclick="mode='all';setCat('${c.replace(/'/g,"\\'")}');closeSheet('catsSheet')">
       <img class="cat-thumb" src="${getCatImg(c)}" onerror="fixImg(this)">
       <b style="flex:1">${c}</b>
       <span style="color:var(--muted)">عرض</span>
@@ -137,7 +149,7 @@ function renderHero(){
   if(wrap)wrap.classList.remove("empty");
   if(heroIdx>=slides.length)heroIdx=0;
   box.innerHTML=slides.map((h,i)=>`
-    <div class="slide ${i===heroIdx?"active":""}" onclick="setCat('${(h.cat||"").replace(/'/g,"\\'")}')">
+    <div class="slide ${i===heroIdx?"active":""}" onclick="mode='all';setCat('${(h.cat||"").replace(/'/g,"\\'")}')">
       <img src="${h.img||SVG}" onerror="fixImg(this)">
       <div><b>${h.title||""}</b><small>${h.sub||""}</small></div>
     </div>
@@ -225,7 +237,11 @@ function slideCard(e,id,delta){
 }
 function render(){
   const q=(document.getElementById("q").value||"").trim().toLowerCase();
-  const list=(db.products||[]).filter(p=>(!cat||p.category===cat)&&(!q||(p.title+" "+p.category+" "+(p.desc||"")).toLowerCase().includes(q)));
+  const list=(db.products||[]).filter(p=>
+    (!cat||p.category===cat) &&
+    (mode!=="best" || p.best || Number(p.sales||0)>0) &&
+    (!q||(p.title+" "+p.category+" "+(p.desc||"")).toLowerCase().includes(q))
+  );
   document.getElementById("grid").innerHTML=list.map(p=>{
     const imgs=parseImages(p.images);
     const listImgs=imgs.length?imgs:[SVG];
@@ -385,11 +401,20 @@ function addProd(keepOpen=false){
   pSpecs.value.split("\n").forEach(l=>{const[k,...r]=l.split(":");if(k&&r.length)specs[k.trim()]=r.join(":").trim()});
   const imgs=parseImages(pImg.value);
   const category=pCat.value.trim()||"عام";
-  db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category,images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs,desc:""});
+  const best=Boolean(document.getElementById("pBest")?.checked);
+  db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category,best,images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs,desc:""});
   pTitle.value="";pPrice.value="";pImg.value="";pSpecs.value="";
+  if(document.getElementById("pBest"))document.getElementById("pBest").checked=false;
   saveDB();
   if(!keepOpen)closeSheet("adminSheet");
   toast("اتحفظ ("+db.products.length+" منتجات)");
+}
+function toggleBest(id){
+  const p=(db.products||[]).find(x=>x.id===id);
+  if(!p)return;
+  p.best=!p.best;
+  saveDB();
+  toast(p.best?"أُضيف للأكثر مبيعاً":"أُزيل من الأكثر مبيعاً");
 }
 function editProdSpecs(id){
   const p=(db.products||[]).find(x=>x.id===id);
@@ -424,7 +449,7 @@ function addBulk(){
     const[title,price,catName,...imgParts]=line.split("|").map(x=>(x||"").trim());
     const imgs=parseImages(imgParts.join("|"));
     if(!title||!Number(price))return;
-    db.products.unshift({id:Date.now()+i,title,price:Number(price),category:catName||pCat.value||"عام",images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs:{},desc:""});
+    db.products.unshift({id:Date.now()+i,title,price:Number(price),category:catName||pCat.value||"عام",best:false,images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs:{},desc:""});
     added++;
   });
   if(!added)return toast("صيغة السطور غير صحيحة");
@@ -446,7 +471,7 @@ function renderAdminList(){
   const box=document.getElementById("adminList");
   if(cnt)cnt.textContent=list.length;
   if(!box)return;
-  box.innerHTML=list.map(p=>`<div class="row" style="gap:6px;align-items:center"><div style="flex:1;min-width:0"><b>${p.title}</b><br><small style="color:var(--muted)">${p.category} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="editProdSpecs(${p.id})" style="padding:6px 9px;border-radius:8px">مواصفات</button><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد منتجات</p>";
+  box.innerHTML=list.map(p=>`<div class="row" style="gap:6px;align-items:center"><div style="flex:1;min-width:0"><b>${p.title}</b><br><small style="color:var(--muted)">${p.category} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="toggleBest(${p.id})" style="padding:6px 8px;border-radius:8px;background:${p.best?'#b91c1c':'#23232d'};color:#fff;border:none">${p.best?'★ مميز':'☆ مميز'}</button><button onclick="editProdSpecs(${p.id})" style="padding:6px 9px;border-radius:8px">مواصفات</button><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد منتجات</p>";
 }
 async function resetSession(){
   localStorage.removeItem(KEY);
