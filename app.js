@@ -1,6 +1,6 @@
 const KEY="hykaya_v10",PIN="2026",DEFAULT_WA="201020020343";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#15151a"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
-let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",taps=0,heroIdx=0,heroTimer=null;
+let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catImages:{},products:[]},cart=[],cat="",taps=0,heroIdx=0,heroTimer=null,editingProdId=null;
 
 function setNav(i){
   const nav=document.querySelector(".nav");
@@ -325,17 +325,27 @@ function addProd(keepOpen=false){
   toast("اتحفظ ("+db.products.length+" منتجات)");
 }
 function editProdSpecs(id){
-  const p=(db.products||[]).find(x=>x.id===id);if(!p)return;
-  const current=Object.entries(p.specs||{}).map(([k,v])=>`${k}: ${v}`).join("\n");
-  const nextText=prompt("المواصفات (مفتاح: قيمة في كل سطر):",current);
-  if(nextText===null)return;
+  const p=(db.products||[]).find(x=>x.id===id);
+  if(!p)return;
+  editingProdId=id;
+  document.getElementById("specsTitle").textContent="مواصفات: "+p.title;
+  document.getElementById("editSpecsText").value=Object.entries(p.specs||{}).map(([k,v])=>`${k}: ${v}`).join("\n");
+  document.getElementById("editSpecsDesc").value=p.desc||"";
+  openSheet("specsSheet");
+}
+function saveProdSpecs(){
+  const p=(db.products||[]).find(x=>x.id===editingProdId);
+  if(!p)return;
   const specs={};
-  nextText.split("\n").forEach(l=>{const[k,...r]=l.split(":");if(k&&r.length)specs[k.trim()]=r.join(":").trim()});
-  const nextDesc=prompt("وصف مختصر للمنتج:",p.desc||"");
+  document.getElementById("editSpecsText").value.split("\n").forEach(l=>{
+    const[k,...r]=l.split(":");
+    if(k&&r.length)specs[k.trim()]=r.join(":").trim();
+  });
   p.specs=specs;
-  if(nextDesc!==null)p.desc=nextDesc.trim();
+  p.desc=document.getElementById("editSpecsDesc").value.trim();
   saveDB();
-  toast("تم تحديث المواصفات");
+  closeSheet("specsSheet");
+  toast("تم حفظ المواصفات");
 }
 function addBulk(){
   const box=document.getElementById("pBulk");
