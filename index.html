@@ -30,14 +30,14 @@
       <input id="cName" placeholder="الاسم الثلاثي" style="margin-top:8px">
       <input id="cAddr" placeholder="العنوان" style="margin-top:6px">
       <input id="cPhone" placeholder="رقم التواصل" style="margin-top:6px">
-      <button class="wa" style="width:100%;margin-top:10px" onclick="sendWA()">إرسال على واتساب</button>
+      <button class="wa" style="width:100%;margin-top:10px" onclick="sendWA()">إرسال الطلب</button>
     </div>
   </div>
   <div class="backdrop" id="adminSheet" onclick="bgClose(event,'adminSheet')">
     <div class="sheet">
       <h3>إدارة المنتجات (<span id="adminCount">0</span>)</h3>
 
-      <h4 style="margin:10px 0 6px">إعدادات واتساب</h4>
+      <h4 style="margin:10px 0 6px">رقم التواصل</h4>
       <div style="display:flex;gap:6px">
         <input id="waInput" value="201020020343" placeholder="201020020343" style="flex:1">
         <button onclick="saveWA()">حفظ الرقم</button>
@@ -82,10 +82,20 @@
     </div>
   </div>
 
-  <nav class="nav">
-    <button onclick="setCat('')">الرئيسية</button>
-    <button onclick="openCats()">المصنفات</button>
-    <a id="waLink" href="https://wa.me/201020020343" target="_blank" style="text-align:center;padding:8px;text-decoration:none;color:#16a34a;font-weight:700">واتساب</a>
+  <nav class="nav" data-active="0">
+    <div class="nav-indicator" id="navIndicator"></div>
+    <button class="nav-btn active" data-idx="0" onclick="setCat('');setNav(0)">
+      <span class="ico">⌂</span>
+      <span>الرئيسية</span>
+    </button>
+    <button class="nav-btn" data-idx="1" onclick="openCats();setNav(1)">
+      <span class="ico">❖</span>
+      <span>الأقسام</span>
+    </button>
+    <a class="nav-btn nav-contact" id="waLink" href="https://wa.me/201020020343" target="_blank">
+      <span class="ico">↗</span>
+      <span>تواصل</span>
+    </a>
   </nav>
   <div class="toast" id="toast"></div>
   <script src="app.js"></script>
