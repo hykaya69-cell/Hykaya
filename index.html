@@ -31,9 +31,11 @@
     <div id="grid" class="grid"></div>
   </main>
 
+  <a id="waLink" class="wa-fab" href="https://wa.me/201020020343" target="_blank" rel="noopener" aria-label="واتساب">✆</a>
+
   <nav class="nav" style="--nav-i:0">
     <div class="nav-indicator"></div>
-    <button class="nav-btn active" data-idx="0" onclick="setCat('');setNav(0)">
+    <button class="nav-btn active" data-idx="0" onclick="setMode('all');setNav(0)">
       <span class="ico">⌂</span>
       <span>الرئيسية</span>
     </button>
@@ -41,10 +43,10 @@
       <span class="ico">⊞</span>
       <span>الأقسام</span>
     </button>
-    <a id="waLink" class="nav-btn nav-contact" data-idx="2" href="https://wa.me/201020020343" target="_blank" rel="noopener">
-      <span class="ico">✆</span>
-      <span>واتساب</span>
-    </a>
+    <button class="nav-btn" data-idx="2" onclick="setMode('best');setNav(2)">
+      <span class="ico">🔥</span>
+      <span>الأكثر مبيعاً</span>
+    </button>
   </nav>
 
   <div id="catsSheet" class="backdrop" onclick="bgClose(event,'catsSheet')">
@@ -107,6 +109,9 @@
         <datalist id="catOptions"></datalist>
         <textarea id="pImg" rows="2" placeholder="روابط الصور (سطر لكل صورة أو مفصولة بفاصلة)"></textarea>
         <textarea id="pSpecs" rows="3" placeholder="المواصفات (مفتاح: قيمة في كل سطر)"></textarea>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
+          <input id="pBest" type="checkbox" style="width:auto"> ضمن الأكثر مبيعاً
+        </label>
         <div style="display:flex;gap:8px">
           <button class="pri" style="flex:1" onclick="addProd(false)">حفظ وإغلاق</button>
           <button style="flex:1" onclick="addProd(true)">حفظ وإضافة آخر</button>
