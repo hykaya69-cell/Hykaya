@@ -90,7 +90,8 @@
       <div style="display:flex;flex-direction:column;gap:8px">
         <input id="eTitle" placeholder="اسم المنتج">
         <input id="ePrice" type="number" placeholder="السعر بالجنيه">
-        <input id="eCat" list="catOptions" placeholder="المصنف">
+        <input id="eCat" list="catOptions" placeholder="المصنف" oninput="renderSubCatOptions(this.value)">
+        <input id="eSubCat" list="subCatOptions" placeholder="القسم الفرعي (اختياري)">
         <textarea id="eImgs" rows="3" placeholder="روابط الصور (سطر لكل صورة أو مفصولة بفاصلة)"></textarea>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
           <input id="eBest" type="checkbox" style="width:auto"> ضمن الأكثر مبيعاً
@@ -129,8 +130,10 @@
         <b>إضافة منتج</b>
         <input id="pTitle" placeholder="اسم المنتج">
         <input id="pPrice" type="number" placeholder="السعر بالجنيه">
-        <input id="pCat" list="catOptions" placeholder="المصنف">
+        <input id="pCat" list="catOptions" placeholder="المصنف" oninput="renderSubCatOptions(this.value)">
+        <input id="pSubCat" list="subCatOptions" placeholder="القسم الفرعي (اختياري)">
         <datalist id="catOptions"></datalist>
+        <datalist id="subCatOptions"></datalist>
         <textarea id="pImg" rows="2" placeholder="روابط الصور (سطر لكل صورة أو مفصولة بفاصلة)"></textarea>
         <textarea id="pSpecs" rows="3" placeholder="المواصفات (مفتاح: قيمة في كل سطر)"></textarea>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
