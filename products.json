@@ -1,13 +1,6 @@
 {
-  "whatsapp": "201020020343",
-  "hero": [
-    {
-      "title": "راديو كلاسيكي GOLON RX-BT89SQ",
-      "sub": "FM / AM / SW1-2 + USB + TF + بلوتوث TWS",
-      "cat": "الراديوهات",
-      "img": "images/golon-rx-bt89sq.jpg"
-    }
-  ],
+  "whatsapp": "201000000000",
+  "hero": [],
   "products": [
     {
       "id": 1798413124363,
@@ -22,5 +15,10 @@
       },
       "desc": ""
     }
-  ]
+  ],
+  "categories": [
+    "صبات",
+    "عام"
+  ],
+  "catImages": {}
 }
