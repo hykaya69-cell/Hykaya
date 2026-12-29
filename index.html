@@ -135,8 +135,8 @@
           <input id="pBest" type="checkbox" style="width:auto"> ضمن الأكثر مبيعاً
         </label>
         <div style="display:flex;gap:8px">
-          <button class="pri" style="flex:1" onclick="addProd(false)">حفظ وإغلاق</button>
-          <button style="flex:1" onclick="addProd(true)">حفظ وإضافة آخر</button>
+          <button class="pri" style="flex:1" onclick="addProd(true)">حفظ المنتج</button>
+          <button style="flex:1" onclick="addProd(false)">حفظ وإغلاق</button>
         </div>
       </div>
 
@@ -157,13 +157,12 @@
       </div>
 
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-        <b>الأقسام (شجرة متعددة المستويات)</b>
-        <input id="newCatName" placeholder="اسم القسم (مثال: أذرع 4)">
-        <select id="newCatParent" class="select-ctrl">
-          <option value="">قسم رئيسي (بدون أب)</option>
-        </select>
-        <input id="newCatImg" placeholder="مسار صورة القسم (اختياري)">
-        <button onclick="addCategory()">حفظ القسم</button>
+        <b>باني الأقسام (حُر بدون قيود)</b>
+        <div id="catBuilder" class="cat-builder"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" onclick="addBuilderRoot()">+ قسم رئيسي</button>
+          <button type="button" class="pri" onclick="saveBuilderTree()">حفظ الكل</button>
+        </div>
         <div id="catAdminList"></div>
       </div>
 
@@ -173,9 +172,10 @@
       </div>
 
       <div style="display:flex;flex-wrap:wrap;gap:8px">
-        <button onclick="downloadJSON()">تحميل products.json</button>
-        <button onclick="resetSession()">تصفير الجلسة</button>
-        <button onclick="closeSheet('adminSheet')">إغلاق</button>
+        <button type="button" class="pri" onclick="downloadProjectFile()">تحميل ملف المشروع (JSON)</button>
+        <button type="button" onclick="downloadJSON()">تحميل products.json</button>
+        <button type="button" onclick="resetSession()">تصفير الجلسة</button>
+        <button type="button" onclick="closeSheet('adminSheet')">إغلاق</button>
       </div>
     </div>
   </div>
