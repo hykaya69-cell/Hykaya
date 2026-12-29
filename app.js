@@ -1,6 +1,6 @@
 const KEY="hykaya_v11",PIN="2026",DEFAULT_WA="201020020343",CAT_SEP=" / ";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#141419"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
-let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catTree:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null;
+let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catTree:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null,catDraftTree=[];
 const cardImgIdx={};
 
 function setNav(i){
@@ -45,6 +45,7 @@ function openSheet(id){
   if(id==="adminSheet"){
     const waEl=document.getElementById("waInput");
     if(waEl)waEl.value=db.whatsapp||DEFAULT_WA;
+    initCatDraft();
     renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
   }
   document.getElementById(id).classList.add("open");
@@ -98,17 +99,9 @@ function getCatImgByKey(key){
 }
 function renderCatOptions(){
   const dl=document.getElementById("catOptions");
-  const sel=document.getElementById("newCatParent");
   const flat=flattenCatPaths(getCatTree());
   if(dl){
     dl.innerHTML=flat.map(item=>`<option value="${item.key.replace(/"/g,"&quot;")}"></option>`).join("");
-  }
-  if(sel){
-    const prev=sel.value;
-    sel.innerHTML=`<option value="">قسم رئيسي (بدون أب)</option>`+flat.map(item=>
-      `<option value="${item.key.replace(/"/g,"&quot;")}">${"— ".repeat(item.depth)}${item.name} (${item.key})</option>`
-    ).join("");
-    sel.value=prev;
   }
 }
 function renderCatBar(){
@@ -425,32 +418,130 @@ function sendWA(){
   open("https://wa.me/"+wa+"?text="+encodeURIComponent(msg),"_blank");
 }
 
-function addCategory(){
-  const nameEl=document.getElementById("newCatName");
-  const parentEl=document.getElementById("newCatParent");
-  const imgEl=document.getElementById("newCatImg");
-  const name=(nameEl?.value||"").trim();
-  if(!name)return toast("اكتب اسم القسم");
-  const parentPath=parseCatPath(parentEl?.value||"");
-  const fullPath=[...parentPath,name];
-  const fullKey=formatCatPath(fullPath);
-
-  const tree=getCatTree();
-  let cur=tree;
-  for(const seg of fullPath){
-    let node=cur.find(x=>x.name===seg);
-    if(!node){node={name:seg,children:[]};cur.push(node)}
-    node.children=Array.isArray(node.children)?node.children:[];
-    cur=node.children;
+function cloneCatTree(nodes){
+  return (Array.isArray(nodes)?nodes:[]).map(n=>({
+    name:String(n?.name||""),
+    img:String(n?.img||""),
+    children:cloneCatTree(n?.children)
+  }));
+}
+function syncDraftImagesFromDB(nodes,prefix=[]){
+  const map=db.catImages||{};
+  (nodes||[]).forEach(n=>{
+    const path=[...prefix,String(n.name||"").trim()].filter(Boolean);
+    const key=formatCatPath(path);
+    if(!n.img&&map[key])n.img=map[key];
+    syncDraftImagesFromDB(n.children,path);
+  });
+}
+function initCatDraft(){
+  const tree=cloneCatTree(getCatTree());
+  syncDraftImagesFromDB(tree);
+  catDraftTree=tree.length?tree:[{name:"",img:"",children:[]}];
+  renderCatBuilder();
+}
+function addBuilderRoot(){
+  catDraftTree.push({name:"",img:"",children:[]});
+  renderCatBuilder();
+}
+function getBuilderNode(pathIdx){
+  let arr=catDraftTree,node=null;
+  for(const i of pathIdx){node=arr[i];if(!node)return null;arr=node.children;}
+  return {node,arr,idx:pathIdx[pathIdx.length-1]};
+}
+function addBuilderChild(pathStr){
+  const pathIdx=pathStr?pathStr.split(",").map(Number):[];
+  const hit=getBuilderNode(pathIdx);
+  if(!hit)return;
+  hit.node.children=hit.node.children||[];
+  hit.node.children.push({name:"",img:"",children:[]});
+  renderCatBuilder();
+}
+function removeBuilderNode(pathStr){
+  const pathIdx=pathStr.split(",").map(Number);
+  const parentIdx=pathIdx.slice(0,-1);
+  const idx=pathIdx[pathIdx.length-1];
+  const arr=parentIdx.length?getBuilderNode(parentIdx)?.node?.children:catDraftTree;
+  if(!arr)return;
+  arr.splice(idx,1);
+  if(!catDraftTree.length)catDraftTree=[{name:"",img:"",children:[]}];
+  renderCatBuilder();
+}
+function updateBuilderField(pathStr,field,val){
+  const pathIdx=pathStr.split(",").map(Number);
+  const hit=getBuilderNode(pathIdx);
+  if(hit)hit.node[field]=val;
+}
+function renderBuilderNodes(nodes,prefix=[]){
+  return (nodes||[]).map((n,i)=>{
+    const path=[...prefix,i];
+    const pStr=path.join(",");
+    const safeName=String(n.name||"").replace(/"/g,"&quot;");
+    const safeImg=String(n.img||"").replace(/"/g,"&quot;");
+    return `
+      <div class="cb-node">
+        <div class="cb-row">
+          <input value="${safeName}" placeholder="${prefix.length?"قسم فرعي":"قسم رئيسي"}" oninput="updateBuilderField('${pStr}','name',this.value)">
+          <button type="button" class="cb-btn" onclick="addBuilderChild('${pStr}')">+ فرعي</button>
+          <button type="button" class="cb-btn" style="background:#991b1b;color:#fff;border:none" onclick="removeBuilderNode('${pStr}')">×</button>
+        </div>
+        <input value="${safeImg}" placeholder="صورة القسم (اختياري)" style="padding:6px 9px;font-size:12px" oninput="updateBuilderField('${pStr}','img',this.value)">
+        <div class="cb-children">${renderBuilderNodes(n.children||[],path)}</div>
+      </div>
+    `;
+  }).join("");
+}
+function renderCatBuilder(){
+  const box=document.getElementById("catBuilder");
+  if(!box)return;
+  box.innerHTML=renderBuilderNodes(catDraftTree)||"";
+}
+function cleanDraftTree(nodes,prefix=[],imgOut={}){
+  const out=[];
+  for(const n of (nodes||[])){
+    const name=String(n?.name||"").trim();
+    const children=cleanDraftTree(n?.children||[],prefix.concat(name||[]),imgOut);
+    if(!name){
+      out.push(...children);
+      continue;
+    }
+    const path=[...prefix,name];
+    const key=formatCatPath(path);
+    const img=String(n?.img||"").trim();
+    if(img)imgOut[key]=img;
+    const existing=out.find(x=>x.name===name);
+    if(existing)existing.children=[...(existing.children||[]),...children];
+    else out.push({name,children});
   }
-  db.catImages=db.catImages||{};
-  const img=(imgEl?.value||"").trim();
-  if(img)db.catImages[fullKey]=img;
-
-  nameEl.value="";
-  if(imgEl)imgEl.value="";
+  return out;
+}
+function saveBuilderTree(){
+  const imgMap={};
+  const cleaned=cleanDraftTree(catDraftTree,[],imgMap);
+  db.catTree=cleaned;
+  db.catImages=imgMap;
   saveDB();
-  toast("تم حفظ القسم");
+  initCatDraft();
+  toast("تم حفظ كل الأقسام (الإدارة لسه مفتوحة)");
+}
+function addQuickSubcategory(parentKey){
+  if(document.getElementById("adminSheet")&&!document.getElementById("adminSheet").classList.contains("open")){
+    openSheet("adminSheet");
+  }
+  const parentPath=parseCatPath(parentKey);
+  const attach=(nodes,depth=0)=>{
+    if(depth===parentPath.length-1){
+      const target=(nodes||[]).find(n=>n.name===parentPath[depth]);
+      if(target){target.children=target.children||[];target.children.push({name:"",img:"",children:[]});return true;}
+    }
+    for(const n of (nodes||[])){
+      if(n.name===parentPath[depth]&&attach(n.children||[],depth+1))return true;
+    }
+    return false;
+  };
+  if(!attach(catDraftTree))catDraftTree.push({name:parentPath.slice(-1)[0]||"",img:"",children:[{name:"",img:"",children:[]}]});
+  renderCatBuilder();
+  document.getElementById("catBuilder")?.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function findNodeByPath(nodes,pathArr){
   let curNodes=nodes;
@@ -514,6 +605,7 @@ function editCategoryNode(oldKey){
     cat=formatCatPath(nextCat);
   }
   saveDB();
+  initCatDraft();
   toast("تم تعديل القسم");
 }
 function deleteCategoryNode(key){
@@ -536,6 +628,7 @@ function deleteCategoryNode(key){
   }
   if(cat&&(cat===key||cat.startsWith(key+CAT_SEP)))cat="";
   saveDB();
+  initCatDraft();
   toast("تم حذف القسم");
 }
 function renderCatAdmin(){
@@ -549,13 +642,14 @@ function renderCatAdmin(){
         <b>${item.depth?"↳ ":""}${item.name}</b><br>
         <small style="color:var(--muted);word-break:break-all">${item.key}</small>
       </div>
-      <button onclick="editCategoryNode('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 9px;border-radius:8px">تعديل</button>
-      <button onclick="deleteCategoryNode('${item.key.replace(/'/g,"\\'")}')" style="background:#991b1b;color:#fff;border:none;padding:5px 9px;border-radius:8px">حذف</button>
+      <button type="button" onclick="addQuickSubcategory('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 8px;border-radius:8px">+ فرعي</button>
+      <button type="button" onclick="editCategoryNode('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 8px;border-radius:8px">تعديل</button>
+      <button type="button" onclick="deleteCategoryNode('${item.key.replace(/'/g,"\\'")}')" style="background:#991b1b;color:#fff;border:none;padding:5px 8px;border-radius:8px">حذف</button>
     </div>
   `).join("")||"<p>لا توجد أقسام</p>";
 }
 
-function addProd(keepOpen=false){
+function addProd(keepOpen=true){
   const title=pTitle.value.trim(),price=Number(pPrice.value);
   if(!title||!price)return toast("أكمل الاسم والسعر");
   const specs={};
@@ -670,6 +764,7 @@ async function resetSession(){
   try{const r=await fetch("./products.json?v="+Date.now(),{cache:"no-store"});if(r.ok)db=await r.json()}catch{}
   heroIdx=0;
   saveDB();
+  initCatDraft();
   toast("تم التصفير");
 }
 function downloadJSON(){
@@ -683,5 +778,31 @@ function downloadJSON(){
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
   toast("تم تحميل "+(data.products||[]).length+" منتج");
+}
+function downloadProjectFile(){
+  const saved=JSON.parse(localStorage.getItem(KEY)||"null");
+  const data=saved&&Array.isArray(saved.products)?saved:db;
+  data.whatsapp=normalizeWA(data.whatsapp);
+  getCatTree();
+  const projectBundle={
+    project:"hykaya-store",
+    domain:"hykayastore.com",
+    exportedAt:new Date().toISOString(),
+    db:{
+      whatsapp:data.whatsapp,
+      hero:data.hero||[],
+      categories:flattenCatPaths(data.catTree||[]).map(x=>x.key),
+      catTree:data.catTree||[],
+      catImages:data.catImages||{},
+      products:data.products||[]
+    }
+  };
+  const blob=new Blob([JSON.stringify(projectBundle,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="hykaya-store-project.json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  toast("تم تحميل ملف المشروع");
 }
 init();
