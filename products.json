@@ -8,7 +8,26 @@
       "img": "images/ps4slim3.jpg"
     }
   ],
-  "products": [],
+  "products": [
+    {
+      "id": 1798655729091,
+      "title": "كفر دراع ps4",
+      "price": 120,
+      "category": "بلايستيشن / كفرات أدرعة بلايستيشن / كفرات أدرعه ps4",
+      "categoryPath": [
+        "بلايستيشن",
+        "كفرات أدرعة بلايستيشن",
+        "كفرات أدرعه ps4"
+      ],
+      "best": true,
+      "images": [
+        "images/bink0.PNG",
+        "images/bink1.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    }
+  ],
   "categories": [
     "شواحن وكابلات",
     "صبات كهرباء",
