@@ -34,6 +34,10 @@ function getProdPath(p){
   if(arr.length)return arr;
   return parseCatPath(p?.category);
 }
+function getProdRootCat(p){
+  const path=getProdPath(p);
+  return path[0]||"عام";
+}
 function isPathUnder(prodPath,selectedPath){
   if(!selectedPath.length)return true;
   if(prodPath.length<selectedPath.length)return false;
@@ -79,6 +83,16 @@ function getCatTree(){
   seedPaths.forEach(p=>ensureNode(db.catTree,p));
   return db.catTree;
 }
+function getNodesAtPath(pathKey=""){
+  const tree=getCatTree();
+  const path=parseCatPath(pathKey);
+  let cur=tree;
+  for(const seg of path){
+    const found=(cur||[]).find(n=>n.name===seg);
+    cur=found?(found.children||[]):[];
+  }
+  return cur||[];
+}
 function flattenCatPaths(nodes=db.catTree,prefix=[]){
   const out=[];
   for(const n of nodes){
@@ -107,10 +121,27 @@ function renderCatOptions(){
 function renderCatBar(){
   const bar=document.getElementById("catBar");
   if(!bar)return;
-  const flat=flattenCatPaths(getCatTree());
-  const chips=[{label:"الكل",val:""},...flat.map(x=>({label:x.key,val:x.key}))];
+  const selPath=parseCatPath(cat);
+  const chips=[];
+
+  if(!selPath.length){
+    chips.push({label:"الكل",val:"",active:mode!=="best"});
+    (getCatTree()||[]).forEach(n=>{
+      chips.push({label:n.name,val:n.name,active:false});
+    });
+  }else{
+    const parentKey=selPath.slice(0,-1).join(CAT_SEP);
+    chips.push({label:"← رجوع",val:parentKey,active:false});
+    chips.push({label:"الكل ("+selPath[selPath.length-1]+")",val:cat,active:mode!=="best"});
+    const children=getNodesAtPath(cat);
+    children.forEach(n=>{
+      const childKey=formatCatPath([...selPath,n.name]);
+      chips.push({label:n.name,val:childKey,active:false});
+    });
+  }
+
   bar.innerHTML=chips.map(ch=>`
-    <button class="cat-chip ${cat===ch.val&&mode!=="best"?"active":""}" onclick="mode='all';setCat('${ch.val.replace(/'/g,"\\'")}');setNav(ch.val?1:0)">${ch.label}</button>
+    <button class="cat-chip ${ch.active?"active":""}" onclick="mode='all';setCat('${ch.val.replace(/'/g,"\\'")}');setNav(cat?1:0)">${ch.label}</button>
   `).join("");
 }
 
@@ -168,17 +199,12 @@ function setCat(c){
   }
 }
 function openCats(parentKey=""){
-  const tree=getCatTree();
   const parentPath=parseCatPath(parentKey);
-  let levelNodes=tree;
-  for(const seg of parentPath){
-    const found=(levelNodes||[]).find(n=>n.name===seg);
-    levelNodes=found?(found.children||[]):[];
-  }
+  const levelNodes=getNodesAtPath(parentKey);
   const header=parentPath.length
     ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-         <button onclick="openCats('${parentPath.slice(0,-1).join(" / ").replace(/'/g,"\\'")}')" style="padding:5px 10px">← رجوع</button>
-         <h3 style="margin:0">${parentPath.join(" / ")}</h3>
+         <button onclick="openCats('${parentPath.slice(0,-1).join(CAT_SEP).replace(/'/g,"\\'")}')" style="padding:5px 10px">← رجوع</button>
+         <h3 style="margin:0">${parentPath[parentPath.length-1]}</h3>
        </div>`
     : `<h3>الأقسام</h3>`;
 
@@ -324,7 +350,7 @@ function render(){
     const listImgs=imgs.length?imgs:[SVG];
     const idx=(cardImgIdx[p.id]||0)%listImgs.length;
     const multi=listImgs.length>1;
-    const catLabel=formatCatPath(getProdPath(p))||"عام";
+    const rootCat=getProdRootCat(p);
     return `<article class="card">
       <div class="card-slider" data-id="${p.id}">
         ${listImgs.map((src,k)=>`<img class="card-img ${k===idx?"active":""}" src="${src}" onerror="fixImg(this)" onclick="openDetail(${p.id})">`).join("")}
@@ -335,7 +361,7 @@ function render(){
         `:""}
       </div>
       <div class="card-b">
-        <small>${catLabel}</small>
+        <small>${rootCat}</small>
         <b>${p.title}</b>
         <div class="price">${Number(p.price).toLocaleString("ar-EG")} ج.م</div>
         <div class="foot"><button class="pri" onclick="addCart(${p.id})">أضف</button><button onclick="openDetail(${p.id})">المواصفات</button></div>
