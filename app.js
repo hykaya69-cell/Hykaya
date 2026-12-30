@@ -1,6 +1,6 @@
 const KEY="hykaya_v12",THEME_KEY="hykaya_theme",PIN="2026",DEFAULT_WA="201020020343",CAT_SEP=" / ";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#141419"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
-let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catTree:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null,catDraftTree=[];
+let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catTree:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null,catDraftTree=[],assigningCatKey="",selectedAssignIds=new Set();
 const cardImgIdx={};
 
 function applyTheme(t){
@@ -809,17 +809,77 @@ function renderCatAdmin(){
   if(!box)return;
   const flat=flattenCatPaths(getCatTree());
   box.innerHTML=flat.map(item=>`
-    <div class="cat-row" style="padding-right:${item.depth*14}px">
+    <div class="cat-row" style="padding-right:${item.depth*14}px;flex-wrap:wrap">
       <img class="cat-thumb" src="${getCatImgByKey(item.key)}" onerror="fixImg(this)">
-      <div style="flex:1;min-width:0">
+      <div style="flex:1;min-width:140px">
         <b>${item.depth?"↳ ":""}${item.name} ${item.locked?"🔒":""}</b><br>
         <small style="color:var(--muted);word-break:break-all">${item.key}</small>
       </div>
-      <button type="button" onclick="addQuickSubcategory('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 8px;border-radius:8px">+ فرعي</button>
-      <button type="button" onclick="editCategoryNode('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 8px;border-radius:8px">تعديل</button>
-      <button type="button" onclick="deleteCategoryNode('${item.key.replace(/'/g,"\\'")}')" style="background:#991b1b;color:#fff;border:none;padding:5px 8px;border-radius:8px">حذف</button>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button type="button" class="pri" onclick="openAssignProducts('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 8px;border-radius:8px;font-size:12px">+ منتجات</button>
+        <button type="button" onclick="addQuickSubcategory('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 8px;border-radius:8px;font-size:12px">+ فرعي</button>
+        <button type="button" onclick="editCategoryNode('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 8px;border-radius:8px;font-size:12px">تعديل</button>
+        <button type="button" onclick="deleteCategoryNode('${item.key.replace(/'/g,"\\'")}')" style="background:#991b1b;color:#fff;border:none;padding:5px 8px;border-radius:8px;font-size:12px">حذف</button>
+      </div>
     </div>
   `).join("")||"<p>لا توجد أقسام</p>";
+}
+
+function openAssignProducts(catKey){
+  assigningCatKey=catKey;
+  const targetPath=parseCatPath(catKey);
+  selectedAssignIds=new Set(
+    (db.products||[])
+      .filter(p=>isPathUnder(getProdPath(p),targetPath)&&getProdPath(p).join(CAT_SEP)===catKey)
+      .map(p=>p.id)
+  );
+  const titleEl=document.getElementById("assignCatTitle");
+  if(titleEl)titleEl.textContent="إضافة منتجات إلى: "+catKey;
+  const searchEl=document.getElementById("assignSearch");
+  if(searchEl)searchEl.value="";
+  renderAssignProdList();
+  openSheet("assignProdSheet");
+}
+function toggleAssignProd(id){
+  if(selectedAssignIds.has(id))selectedAssignIds.delete(id);
+  else selectedAssignIds.add(id);
+  renderAssignProdList();
+}
+function renderAssignProdList(){
+  const box=document.getElementById("assignProdList");
+  if(!box)return;
+  const q=(document.getElementById("assignSearch")?.value||"").trim().toLowerCase();
+  const list=(db.products||[]).filter(p=>
+    !q||String(p.title||"").toLowerCase().includes(q)||formatCatPath(getProdPath(p)).toLowerCase().includes(q)
+  );
+  box.innerHTML=list.map(p=>{
+    const checked=selectedAssignIds.has(p.id);
+    const curCat=formatCatPath(getProdPath(p))||"عام";
+    return `
+      <div class="row" style="gap:10px;cursor:pointer" onclick="toggleAssignProd(${p.id})">
+        <input type="checkbox" ${checked?"checked":""} style="width:auto;pointer-events:none">
+        <img class="cat-thumb" src="${getProdThumb(p)}" onerror="fixImg(this)">
+        <div style="flex:1;min-width:0">
+          <b>${p.title}</b><br>
+          <small style="color:var(--muted)">${curCat} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small>
+        </div>
+        <span style="font-size:12px;font-weight:700;color:${checked?"#4ade80":"var(--muted)"}">${checked?"مضاف":"إضافة"}</span>
+      </div>
+    `;
+  }).join("")||"<p style='color:var(--muted)'>لا توجد منتجات</p>";
+}
+function saveAssignProducts(){
+  if(!assigningCatKey)return;
+  const targetPath=parseCatPath(assigningCatKey);
+  (db.products||[]).forEach(p=>{
+    if(selectedAssignIds.has(p.id)){
+      p.categoryPath=[...targetPath];
+      p.category=formatCatPath(targetPath);
+    }
+  });
+  saveDB();
+  closeSheet("assignProdSheet");
+  toast("تم ربط المنتجات بالمصنف");
 }
 
 function addProd(keepOpen=true){
