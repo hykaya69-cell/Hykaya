@@ -255,7 +255,6 @@ header input[type="search"] {
   flex-direction: column;
 }
 
-/* صندوق شفاف يأخذ لون الكارت/الموقع بالكامل */
 .card-slider {
   position: relative;
   width: 100%;
@@ -358,10 +357,10 @@ header input[type="search"] {
   border-radius: 10px;
 }
 
-/* Floating WhatsApp */
+/* Floating WhatsApp (على الشمال كما كان) */
 .wa-fab {
   position: fixed;
-  right: 14px;
+  left: 14px;
   bottom: 84px;
   z-index: 30;
   width: 52px;
@@ -453,6 +452,118 @@ header input[type="search"] {
   border: 1px solid var(--line);
   border-radius: 22px 22px 0 0;
   padding: 16px;
+}
+
+.admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.admin-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-tab {
+  white-space: nowrap;
+  padding: 7px 12px;
+  font-size: 12px;
+  border-radius: 999px;
+}
+
+.admin-tab.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-color: transparent;
+  color: #fff;
+}
+
+.admin-panel {
+  display: none;
+}
+
+.admin-panel.active {
+  display: block;
+}
+
+/* Fixed images/ prefix + multi-image chips */
+.img-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.img-input-row {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  direction: ltr;
+}
+
+.img-prefix {
+  padding: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--card);
+  border-right: 1px solid var(--line);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.img-input-row input {
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.img-add-btn {
+  border-radius: 0;
+  padding: 10px 14px;
+  flex-shrink: 0;
+}
+
+.img-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.img-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  font-size: 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  direction: ltr;
+}
+
+.img-chip button {
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: #f87171;
+  font-size: 14px;
+  line-height: 1;
 }
 
 .row {
