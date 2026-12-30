@@ -67,6 +67,7 @@ function sanitizeTree(nodes){
     .map(n=>({
       name:String(n?.name||"").trim(),
       locked:Boolean(n?.locked),
+      collapsed:Boolean(n?.collapsed),
       children:sanitizeTree(n?.children)
     }))
     .filter(n=>n.name);
@@ -89,7 +90,7 @@ function syncTreeFromProducts(){
     if(!pathArr.length)return;
     const[head,...rest]=pathArr;
     let node=nodes.find(n=>n.name===head);
-    if(!node){node={name:head,locked:false,children:[]};nodes.push(node)}
+    if(!node){node={name:head,locked:false,collapsed:false,children:[]};nodes.push(node)}
     node.children=Array.isArray(node.children)?node.children:[];
     if(rest.length)ensureNode(node.children,rest);
   };
@@ -466,6 +467,7 @@ function cloneCatTree(nodes){
     img:String(n?.img||""),
     showImg:Boolean(n?.img),
     locked:Boolean(n?.locked),
+    collapsed:Boolean(n?.collapsed),
     children:cloneCatTree(n?.children)
   }));
 }
@@ -481,11 +483,11 @@ function syncDraftImagesFromDB(nodes,prefix=[]){
 function initCatDraft(){
   const tree=cloneCatTree(getCatTree());
   syncDraftImagesFromDB(tree);
-  catDraftTree=tree.length?tree:[{name:"",img:"",showImg:false,locked:false,children:[]}];
+  catDraftTree=tree.length?tree:[{name:"",img:"",showImg:false,locked:false,collapsed:false,children:[]}];
   renderCatBuilder();
 }
 function addBuilderRoot(){
-  catDraftTree.push({name:"",img:"",showImg:false,locked:false,children:[]});
+  catDraftTree.push({name:"",img:"",showImg:false,locked:false,collapsed:false,children:[]});
   renderCatBuilder();
 }
 function getBuilderNode(pathIdx){
@@ -497,8 +499,9 @@ function addBuilderChild(pathStr){
   const pathIdx=pathStr?pathStr.split(",").map(Number):[];
   const hit=getBuilderNode(pathIdx);
   if(!hit)return;
+  hit.node.collapsed=false;
   hit.node.children=hit.node.children||[];
-  hit.node.children.push({name:"",img:"",showImg:false,locked:false,children:[]});
+  hit.node.children.push({name:"",img:"",showImg:false,locked:false,collapsed:false,children:[]});
   renderCatBuilder();
 }
 function addBuilderSibling(pathStr){
@@ -507,7 +510,7 @@ function addBuilderSibling(pathStr){
   const idx=pathIdx[pathIdx.length-1];
   const arr=parentIdx.length?getBuilderNode(parentIdx)?.node?.children:catDraftTree;
   if(!arr)return;
-  arr.splice(idx+1,0,{name:"",img:"",showImg:false,locked:false,children:[]});
+  arr.splice(idx+1,0,{name:"",img:"",showImg:false,locked:false,collapsed:false,children:[]});
   renderCatBuilder();
 }
 function toggleBuilderLock(pathStr){
@@ -519,6 +522,46 @@ function toggleBuilderLock(pathStr){
   renderCatBuilder();
   toast(hit.node.locked?"تم قفل وتثبيت الفرع":"تم فك قفل الفرع");
 }
+function toggleBuilderCollapse(pathStr){
+  const pathIdx=pathStr?pathStr.split(",").map(Number):[];
+  const hit=getBuilderNode(pathIdx);
+  if(!hit)return;
+  hit.node.collapsed=!hit.node.collapsed;
+  renderCatBuilder();
+}
+function moveBuilderNodeToParent(pathStr,targetParentPathStr){
+  const pathIdx=pathStr?pathStr.split(",").map(Number):[];
+  const parentIdx=pathIdx.slice(0,-1);
+  const idx=pathIdx[pathIdx.length-1];
+  const srcArr=parentIdx.length?getBuilderNode(parentIdx)?.node?.children:catDraftTree;
+  if(!srcArr||!srcArr[idx])return;
+  const [moved]=srcArr.splice(idx,1);
+
+  if(!targetParentPathStr){
+    catDraftTree.push(moved);
+  }else{
+    const targetIdx=targetParentPathStr.split(",").map(Number);
+    const targetHit=getBuilderNode(targetIdx);
+    if(!targetHit){srcArr.splice(idx,0,moved);return;}
+    targetHit.node.children=targetHit.node.children||[];
+    targetHit.node.collapsed=false;
+    targetHit.node.children.push(moved);
+  }
+  if(!catDraftTree.length)catDraftTree=[{name:"",img:"",showImg:false,locked:false,collapsed:false,children:[]}];
+  renderCatBuilder();
+  toast("تم نقل الفرع");
+}
+function collectBuilderOptions(nodes,prefix=[],excludePathStr="",out=[{label:"رئيسي (بدون أب)",value:""}]){
+  (nodes||[]).forEach((n,i)=>{
+    const path=[...prefix,i];
+    const pStr=path.join(",");
+    if(pStr===excludePathStr||pStr.startsWith(excludePathStr+","))return;
+    const fullLabel=`${"↳ ".repeat(prefix.length)}${n.name||"قسم"}`;
+    out.push({label:fullLabel,value:pStr});
+    collectBuilderOptions(n.children||[],path,excludePathStr,out);
+  });
+  return out;
+}
 function toggleBuilderImg(pathStr){
   const pathIdx=pathStr?pathStr.split(",").map(Number):[];
   const hit=getBuilderNode(pathIdx);
@@ -527,17 +570,17 @@ function toggleBuilderImg(pathStr){
   renderCatBuilder();
 }
 function removeBuilderNode(pathStr){
-  const pathIdx=pathStr.split(",").map(Number);
+  const pathIdx=pathStr?pathStr.split(",").map(Number):[];
   const parentIdx=pathIdx.slice(0,-1);
   const idx=pathIdx[pathIdx.length-1];
   const arr=parentIdx.length?getBuilderNode(parentIdx)?.node?.children:catDraftTree;
   if(!arr)return;
   arr.splice(idx,1);
-  if(!catDraftTree.length)catDraftTree=[{name:"",img:"",showImg:false,locked:false,children:[]}];
+  if(!catDraftTree.length)catDraftTree=[{name:"",img:"",showImg:false,locked:false,collapsed:false,children:[]}];
   renderCatBuilder();
 }
 function updateBuilderField(pathStr,field,val){
-  const pathIdx=pathStr.split(",").map(Number);
+  const pathIdx=pathStr?pathStr.split(",").map(Number):[];
   const hit=getBuilderNode(pathIdx);
   if(hit)hit.node[field]=val;
 }
@@ -548,18 +591,27 @@ function renderBuilderNodes(nodes,prefix=[]){
     const safeName=String(n.name||"").replace(/"/g,"&quot;");
     const safeImg=String(n.img||"").replace(/"/g,"&quot;");
     const lockCls=n.locked?"locked":"";
+    const moveOpts=collectBuilderOptions(catDraftTree,[],pStr)
+      .map(o=>`<option value="${o.value}">${o.label}</option>`).join("");
     return `
       <div class="cb-node ${lockCls}">
-        <div class="cb-row">
+        <div class="cb-head">
+          <button type="button" class="cb-move" onclick="toggleBuilderCollapse('${pStr}')">${n.collapsed?"▸":"▾"}</button>
           <input value="${safeName}" ${n.locked?"disabled":""} placeholder="${prefix.length?"قسم فرعي":"قسم رئيسي"}" oninput="updateBuilderField('${pStr}','name',this.value)">
+          <button type="button" class="cb-btn" style="background:#991b1b;color:#fff;border:none" onclick="removeBuilderNode('${pStr}')">×</button>
+        </div>
+        <div class="cb-actions">
           <button type="button" class="cb-btn sub" onclick="addBuilderChild('${pStr}')">+ فرعي</button>
           <button type="button" class="cb-btn sib" onclick="addBuilderSibling('${pStr}')">+ داخل الفرعي</button>
           <button type="button" class="cb-btn lock ${n.locked?"on":""}" onclick="toggleBuilderLock('${pStr}')">${n.locked?"🔒 مقفول":"💾 حفظ وقفل"}</button>
           <button type="button" class="cb-btn" onclick="toggleBuilderImg('${pStr}')" title="صورة القسم">🖼</button>
-          <button type="button" class="cb-btn" style="background:#991b1b;color:#fff;border:none" onclick="removeBuilderNode('${pStr}')">×</button>
+          <select class="cb-move" onchange="if(this.value!==undefined){moveBuilderNodeToParent('${pStr}',this.value);this.selectedIndex=0;}">
+            <option value="">نقل إلى...</option>
+            ${moveOpts}
+          </select>
         </div>
         ${n.showImg?`<input value="${safeImg}" placeholder="صورة القسم (اختياري)" style="padding:6px 9px;font-size:12px" oninput="updateBuilderField('${pStr}','img',this.value)">`:""}
-        <div class="cb-children">${renderBuilderNodes(n.children||[],path)}</div>
+        <div class="cb-children ${n.collapsed?"collapsed":""}">${renderBuilderNodes(n.children||[],path)}</div>
       </div>
     `;
   }).join("");
@@ -583,12 +635,13 @@ function cleanDraftTree(nodes,prefix=[],imgOut={}){
     const img=String(n?.img||"").trim();
     if(img)imgOut[key]=img;
     const locked=Boolean(n?.locked);
+    const collapsed=Boolean(n?.collapsed);
     const existing=out.find(x=>x.name===name);
     if(existing){
       existing.locked=existing.locked||locked;
       existing.children=[...(existing.children||[]),...children];
     }else{
-      out.push({name,locked,children});
+      out.push({name,locked,collapsed,children});
     }
   }
   return out;
@@ -610,14 +663,14 @@ function addQuickSubcategory(parentKey){
   const attach=(nodes,depth=0)=>{
     if(depth===parentPath.length-1){
       const target=(nodes||[]).find(n=>n.name===parentPath[depth]);
-      if(target){target.children=target.children||[];target.children.push({name:"",img:"",showImg:false,locked:false,children:[]});return true;}
+      if(target){target.collapsed=false;target.children=target.children||[];target.children.push({name:"",img:"",showImg:false,locked:false,collapsed:false,children:[]});return true;}
     }
     for(const n of (nodes||[])){
       if(n.name===parentPath[depth]&&attach(n.children||[],depth+1))return true;
     }
     return false;
   };
-  if(!attach(catDraftTree))catDraftTree.push({name:parentPath.slice(-1)[0]||"",img:"",showImg:false,locked:false,children:[{name:"",img:"",showImg:false,locked:false,children:[]}]});
+  if(!attach(catDraftTree))catDraftTree.push({name:parentPath.slice(-1)[0]||"",img:"",showImg:false,locked:false,collapsed:false,children:[{name:"",img:"",showImg:false,locked:false,collapsed:false,children:[]}]});
   renderCatBuilder();
   document.getElementById("catBuilder")?.scrollIntoView({behavior:"smooth",block:"center"});
 }
@@ -639,7 +692,7 @@ function editCategoryNode(oldKey){
   if(!found)return;
   const newName=(prompt("اسم القسم:",found.node.name)||"").trim();
   if(!newName)return;
-  const newParentRaw=prompt("مسار القسم الأب (اتركه فارغاً لرئيسي، مثال: بلايستيشن / أذرعة بلايستيشن):",oldPath.slice(0,-1).join(" / "));
+  const newParentRaw=prompt("مسار القسم الأب (اتركه فارغاً لرئيسي، مثال: بلايستيشن / كفرات أذرعه بلايستيشن):",oldPath.slice(0,-1).join(" / "));
   if(newParentRaw===null)return;
   const newParentPath=parseCatPath(newParentRaw);
   const curImg=(db.catImages||{})[oldKey]||"";
@@ -653,13 +706,13 @@ function editCategoryNode(oldKey){
   let cur=tree;
   for(let i=0;i<targetPath.length-1;i++){
     let pNode=cur.find(x=>x.name===targetPath[i]);
-    if(!pNode){pNode={name:targetPath[i],locked:false,children:[]};cur.push(pNode)}
+    if(!pNode){pNode={name:targetPath[i],locked:false,collapsed:false,children:[]};cur.push(pNode)}
     pNode.children=Array.isArray(pNode.children)?pNode.children:[];
     cur=pNode.children;
   }
   const existing=cur.find(x=>x.name===newName);
   if(existing)existing.children=[...(existing.children||[]),...(found.node.children||[])];
-  else cur.push({name:newName,locked:Boolean(found.node.locked),children:found.node.children||[]});
+  else cur.push({name:newName,locked:Boolean(found.node.locked),collapsed:Boolean(found.node.collapsed),children:found.node.children||[]});
 
   db.catImages=db.catImages||{};
   delete db.catImages[oldKey];
