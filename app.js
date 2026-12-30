@@ -3,6 +3,7 @@ const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="ht
 let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catTree:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null,catDraftTree=[],assigningCatKey="",selectedAssignIds=new Set();
 let addImgsDraft=[],editImgsDraft=[],selectedSplitRoot="";
 const cardImgIdx={};
+const cardSwipeState={};
 
 function withImagesPrefix(raw){
   const s=String(raw||"").trim().replace(/^\/+/,"");
@@ -469,8 +470,7 @@ function renderHeroAdmin(){
   `).join("")||"<p>لا توجد حصريات</p>";
 }
 
-function slideCard(e,id,delta){
-  e.stopPropagation();
+function slideCardTo(id,delta){
   const p=(db.products||[]).find(x=>x.id===id);if(!p)return;
   const imgs=parseImages(p.images);
   if(imgs.length<=1)return;
@@ -484,10 +484,53 @@ function slideCard(e,id,delta){
   slides.forEach((el,k)=>{
     el.classList.remove("prev-exit");
     if(k===cur&&cur!==next)el.classList.add("prev-exit");
-    el.classList.toggle("active",k===next);
+    const active=k===next;
+    el.classList.toggle("active",active);
+    if(active&&el.dataset.src&&el.src!==el.dataset.src){
+      el.src=el.dataset.src;
+    }
   });
   slider.querySelectorAll(".card-dot").forEach((d,k)=>d.classList.toggle("active",k===next));
   syncCardBg();
+}
+function bindCardSwipes(){
+  document.querySelectorAll(".card-slider").forEach(slider=>{
+    const id=Number(slider.dataset.id);
+    if(!id)return;
+    slider.onpointerdown=e=>{
+      if(e.pointerType==="mouse"&&e.button!==0)return;
+      cardSwipeState[id]={startX:e.clientX,startY:e.clientY,moved:false,pointerId:e.pointerId};
+      try{slider.setPointerCapture(e.pointerId)}catch{}
+    };
+    slider.onpointermove=e=>{
+      const st=cardSwipeState[id];
+      if(!st||st.pointerId!==e.pointerId)return;
+      const dx=e.clientX-st.startX,dy=e.clientY-st.startY;
+      if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){
+        st.moved=true;
+        const activeImg=slider.querySelector(".card-img.active");
+        if(activeImg){
+          const shift=Math.max(-24,Math.min(24,dx*0.25));
+          activeImg.style.transform=`translateX(${shift}px) scale(1.08)`;
+        }
+      }
+    };
+    const finishSwipe=e=>{
+      const st=cardSwipeState[id];
+      if(!st)return;
+      const activeImg=slider.querySelector(".card-img.active");
+      if(activeImg)activeImg.style.transform="scale(1.08)";
+      const dx=(e.clientX??st.startX)-st.startX,dy=(e.clientY??st.startY)-st.startY;
+      delete cardSwipeState[id];
+      if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)){
+        slideCardTo(id,dx<0?1:-1);
+      }else if(!st.moved){
+        openDetail(id);
+      }
+    };
+    slider.onpointerup=finishSwipe;
+    slider.onpointercancel=finishSwipe;
+  });
 }
 function render(){
   const q=(document.getElementById("q")?.value||"").trim().toLowerCase();
@@ -500,19 +543,19 @@ function render(){
   );
   const grid=document.getElementById("grid");
   if(!grid)return;
-  grid.innerHTML=list.map(p=>{
+  grid.innerHTML=list.map((p,pIdx)=>{
     const imgs=parseImages(p.images);
     const listImgs=imgs.length?imgs:[SVG];
     const idx=(cardImgIdx[p.id]||0)%listImgs.length;
     const multi=listImgs.length>1;
+    const prio=pIdx<4?'fetchpriority="high"':'loading="lazy"';
     return `<article class="card">
       <div class="card-slider ${isLight?"theme-light":"theme-dark"}" data-id="${p.id}" data-slide-idx="${idx}">
-        ${listImgs.map((src,k)=>`<img class="card-img ${k===idx?"active":""}" src="${src}" onerror="fixImg(this)" onclick="openDetail(${p.id})">`).join("")}
-        ${multi?`
-          <button class="card-nav prev" onclick="slideCard(event,${p.id},-1)">‹</button>
-          <button class="card-nav next" onclick="slideCard(event,${p.id},1)">›</button>
-          <div class="card-dots">${listImgs.map((_,k)=>`<span class="card-dot ${k===idx?"active":""}"></span>`).join("")}</div>
-        `:""}
+        ${listImgs.map((src,k)=>{
+          const isAct=k===idx;
+          return `<img class="card-img ${isAct?"active":""}" src="${isAct?src:SVG}" data-src="${src}" ${prio} decoding="async" onerror="fixImg(this)">`;
+        }).join("")}
+        ${multi?`<div class="card-dots">${listImgs.map((_,k)=>`<span class="card-dot ${k===idx?"active":""}"></span>`).join("")}</div>`:""}
       </div>
       <div class="card-b">
         <b>${p.title}</b>
@@ -521,6 +564,7 @@ function render(){
       </div>
     </article>`;
   }).join("")||"<p>لا توجد منتجات</p>";
+  bindCardSwipes();
   syncCardBg();
 }
 function openDetail(id){
