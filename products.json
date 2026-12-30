@@ -4,11 +4,99 @@
     {
       "title": "ps4 slim",
       "sub": "عرض علي أجهزة ps4لفتره محدوده",
-      "cat": "بلايستيشن/PlayStation 4",
+      "cat": "بلايستيشن / PlayStation 4",
       "img": "images/ps4slim3.jpg"
     }
   ],
   "products": [
+    {
+      "id": 1798610793694,
+      "title": "controller ps4",
+      "price": 650,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشش / controller ps4",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشش",
+        "controller ps4"
+      ],
+      "best": true,
+      "images": [
+        "images/ps43.jpg",
+        "images/ps42.jpg",
+        "images/ps49.jpg"
+      ],
+      "specs": {
+        "دراع ps4": "هاي كوبي",
+        "اللون": "أحمر",
+        "الأجهزه": "ps4و الهاتف و الكمبيوتر عن طريق Bluetooth"
+      },
+      "desc": ""
+    },
+    {
+      "id": 1798610532927,
+      "title": "controller ps4",
+      "price": 600,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشش / controller ps4",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشش",
+        "controller ps4"
+      ],
+      "best": true,
+      "images": [
+        "images/ps46.jpg",
+        "images/ps44.jpg",
+        "images/ps410.jpg"
+      ],
+      "specs": {
+        "دراع ps4": "هاي كوبي",
+        "اللون": "أسود",
+        "الأجهزه": "ps4والهاتف و الكمبيوتر عن طريق Bluetooth"
+      },
+      "desc": ""
+    },
+    {
+      "id": 1798610189824,
+      "title": "controller ps4",
+      "price": 650,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشش / controller ps4",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشش",
+        "controller ps4"
+      ],
+      "best": true,
+      "images": [
+        "images/ps41.jpg",
+        "images/ps45.jpg",
+        "images/ps48.jpg"
+      ],
+      "specs": {
+        "دراع ps4": "هاي كوبي",
+        "اللون": "برتقالي",
+        "الأجهزه المتاحه": "ps4والموبايل أو الكمبيوتر عن طريق Bluetooth"
+      },
+      "desc": ""
+    },
+    {
+      "id": 1798609208673,
+      "title": "controller ps3",
+      "price": 360,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps3 / controller ps3",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps3",
+        "controller ps3"
+      ],
+      "best": false,
+      "images": [
+        "images/ps31.jpg",
+        "images/ps32.jpg"
+      ],
+      "specs": {},
+      "desc": ""
+    },
     {
       "id": 1798605069381,
       "title": "Ps4 slim",
@@ -417,6 +505,12 @@
     "بلايستيشن / كفرات أدرعة بلايستيشن / كفرات أدرعه ps4",
     "بلايستيشن / كفرات أدرعة بلايستيشن / كفرات أدرعه ps5",
     "بلايستيشن / PlayStation 4",
+    "بلايستيشن / أدرعة تحكم بلايستيشن",
+    "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps4",
+    "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps5",
+    "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps3",
+    "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps3 / controller ps3",
+    "بلايستيشن / PlayStation 5",
     "شنط",
     "باور بانك",
     "سماعات",
@@ -497,6 +591,44 @@
         },
         {
           "name": "PlayStation 4",
+          "locked": false,
+          "collapsed": false,
+          "children": []
+        },
+        {
+          "name": "أدرعة تحكم بلايستيشن",
+          "locked": false,
+          "collapsed": false,
+          "children": [
+            {
+              "name": "controller ps4",
+              "locked": false,
+              "collapsed": false,
+              "children": []
+            },
+            {
+              "name": "controller ps5",
+              "locked": false,
+              "collapsed": false,
+              "children": []
+            },
+            {
+              "name": "controller ps3",
+              "locked": false,
+              "collapsed": false,
+              "children": [
+                {
+                  "name": "controller ps3",
+                  "locked": false,
+                  "collapsed": false,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "PlayStation 5",
           "locked": false,
           "collapsed": false,
           "children": []
