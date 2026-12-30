@@ -1,7 +1,51 @@
 const KEY="hykaya_v12",THEME_KEY="hykaya_theme",PIN="2026",DEFAULT_WA="201020020343",CAT_SEP=" / ";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#141419"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
 let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catTree:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null,catDraftTree=[],assigningCatKey="",selectedAssignIds=new Set();
+let addImgsDraft=[],editImgsDraft=[];
 const cardImgIdx={};
+
+function withImagesPrefix(raw){
+  const s=String(raw||"").trim().replace(/^\/+/,"");
+  if(!s)return "";
+  if(/^https?:\/\//i.test(s)||s.startsWith("data:"))return s;
+  return s.startsWith("images/")?s:"images/"+s;
+}
+function stripImagesPrefix(raw){
+  return String(raw||"").trim().replace(/^images\//i,"");
+}
+function renderImgChips(modeType){
+  const isEdit=modeType==="edit";
+  const arr=isEdit?editImgsDraft:addImgsDraft;
+  const box=document.getElementById(isEdit?"eImgChips":"pImgChips");
+  if(!box)return;
+  box.innerHTML=arr.map((src,i)=>`
+    <span class="img-chip">
+      <span>${stripImagesPrefix(src)}</span>
+      <button type="button" onclick="removeImgChip('${modeType}',${i})" title="حذف">×</button>
+    </span>
+  `).join("");
+}
+function addImgChip(modeType){
+  const isEdit=modeType==="edit";
+  const inp=document.getElementById(isEdit?"eImgInput":"pImgInput");
+  if(!inp)return;
+  const parts=inp.value.split(/[\n,|]+/).map(withImagesPrefix).filter(Boolean);
+  if(!parts.length)return toast("اكتب اسم الصورة");
+  const target=isEdit?editImgsDraft:addImgsDraft;
+  parts.forEach(p=>{if(!target.includes(p))target.push(p);});
+  inp.value="";
+  renderImgChips(modeType);
+}
+function removeImgChip(modeType,idx){
+  const target=modeType==="edit"?editImgsDraft:addImgsDraft;
+  target.splice(idx,1);
+  renderImgChips(modeType);
+}
+
+function switchAdminTab(tab){
+  document.querySelectorAll("#adminTabs .admin-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  document.querySelectorAll("#adminSheet .admin-panel").forEach(p=>p.classList.toggle("active",p.dataset.panel===tab));
+}
 
 function stripBlackBg(img){
   if(!img||!img.complete||!img.naturalWidth)return;
@@ -140,9 +184,11 @@ function readSpecRows(containerId){
 function openSheet(id){
   if(id==="cartSheet")renderCart();
   if(id==="adminSheet"){
+    switchAdminTab("products");
     const waEl=document.getElementById("waInput");
     if(waEl)waEl.value=db.whatsapp||DEFAULT_WA;
     if(!document.getElementById("pSpecsRows")?.children.length)setSpecRows("pSpecsRows",{});
+    renderImgChips("add");
     initCatDraft();
     renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
   }
@@ -272,6 +318,7 @@ async function init(){
   if(waLink)waLink.href="https://wa.me/"+db.whatsapp;
   setNav(0);
   setSpecRows("pSpecsRows",{});
+  renderImgChips("add");
   renderCatBar();renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
 }
 function saveDB(){
@@ -384,7 +431,8 @@ function addHeroSlide(){
   const title=(document.getElementById("hTitle")?.value||"").trim();
   const sub=(document.getElementById("hSub")?.value||"").trim();
   const c=(document.getElementById("hCat")?.value||"").trim();
-  const img=(document.getElementById("hImg")?.value||"").trim()||"images/golon-rx-bt89sq.jpg";
+  const rawImg=(document.getElementById("hImg")?.value||"").trim();
+  const img=withImagesPrefix(rawImg)||"images/golon-rx-bt89sq.jpg";
   if(!title)return toast("اكتب عنوان الحصرية");
   db.hero=Array.isArray(db.hero)?db.hero:[];
   db.hero.push({title,sub,cat:c,img});
@@ -401,8 +449,9 @@ function editHeroSlide(i){
   if(!title)return;
   const sub=(prompt("الوصف المختصر:",h.sub||"")||"").trim();
   const c=(prompt("المصنف المرتبط:",h.cat||"")||"").trim();
-  const img=(prompt("مسار الصورة:",h.img||"images/golon-rx-bt89sq.jpg")||"").trim();
-  db.hero[i]={title,sub,cat:c,img:img||SVG};
+  const rawImg=(prompt("اسم صورة البانر (داخل images/):",stripImagesPrefix(h.img||"golon-rx-bt89sq.jpg"))||"").trim();
+  const img=withImagesPrefix(rawImg)||SVG;
+  db.hero[i]={title,sub,cat:c,img};
   saveDB();
   toast("تم تعديل الحصرية");
 }
@@ -763,6 +812,7 @@ function addQuickSubcategory(parentKey){
   if(document.getElementById("adminSheet")&&!document.getElementById("adminSheet").classList.contains("open")){
     openSheet("adminSheet");
   }
+  switchAdminTab("cats");
   const parentPath=parseCatPath(parentKey);
   const attach=(nodes,depth=0)=>{
     if(depth===parentPath.length-1){
@@ -958,12 +1008,16 @@ function saveAssignProducts(){
 function addProd(keepOpen=true){
   const title=pTitle.value.trim(),price=Number(pPrice.value);
   if(!title||!price)return toast("أكمل الاسم والسعر");
+  const pending=(document.getElementById("pImgInput")?.value||"").split(/[\n,|]+/).map(withImagesPrefix).filter(Boolean);
+  const imgs=[...addImgsDraft,...pending].filter((v,i,a)=>a.indexOf(v)===i);
   const specs=readSpecRows("pSpecsRows");
-  const imgs=parseImages(pImg.value);
   const catPath=parseCatPath(pCat.value.trim()||"عام");
   const best=Boolean(document.getElementById("pBest")?.checked);
   db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category:formatCatPath(catPath),categoryPath:catPath,best,images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs,desc:""});
-  pTitle.value="";pPrice.value="";pImg.value="";
+  pTitle.value="";pPrice.value="";
+  if(document.getElementById("pImgInput"))document.getElementById("pImgInput").value="";
+  addImgsDraft=[];
+  renderImgChips("add");
   setSpecRows("pSpecsRows",{});
   if(document.getElementById("pBest"))document.getElementById("pBest").checked=false;
   saveDB();
@@ -977,7 +1031,9 @@ function openEditProd(id){
   document.getElementById("eTitle").value=p.title||"";
   document.getElementById("ePrice").value=p.price||"";
   document.getElementById("eCat").value=formatCatPath(getProdPath(p))||"";
-  document.getElementById("eImgs").value=parseImages(p.images).join("\n");
+  editImgsDraft=parseImages(p.images).map(withImagesPrefix);
+  if(document.getElementById("eImgInput"))document.getElementById("eImgInput").value="";
+  renderImgChips("edit");
   document.getElementById("eBest").checked=Boolean(p.best);
   openSheet("editProdSheet");
 }
@@ -987,7 +1043,8 @@ function saveProdEdit(){
   const title=document.getElementById("eTitle").value.trim();
   const price=Number(document.getElementById("ePrice").value);
   const catPath=parseCatPath(document.getElementById("eCat").value.trim()||"عام");
-  const imgs=parseImages(document.getElementById("eImgs").value);
+  const pending=(document.getElementById("eImgInput")?.value||"").split(/[\n,|]+/).map(withImagesPrefix).filter(Boolean);
+  const imgs=[...editImgsDraft,...pending].filter((v,i,a)=>a.indexOf(v)===i);
   if(!title||!price)return toast("أكمل الاسم والسعر");
   p.title=title;
   p.price=price;
@@ -1033,7 +1090,7 @@ function addBulk(){
   let added=0;
   lines.forEach((line,i)=>{
     const[title,price,catName,...imgParts]=line.split("|").map(x=>(x||"").trim());
-    const imgs=parseImages(imgParts.join("|"));
+    const imgs=parseImages(imgParts.join("|")).map(withImagesPrefix);
     const catPath=parseCatPath(catName||pCat.value||"عام");
     if(!title||!Number(price))return;
     db.products.unshift({id:Date.now()+i,title,price:Number(price),category:formatCatPath(catPath),categoryPath:catPath,best:false,images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs:{},desc:""});
