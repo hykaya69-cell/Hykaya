@@ -13,7 +13,7 @@
 body.light {
   --bg: #f4f4f7;
   --surface: #ffffff;
-  --card: #f7f7fa;
+  --card: #ffffff;
   --text: #141419;
   --muted: #52525b;
   --line: rgba(0, 0, 0, 0.1);
@@ -181,7 +181,7 @@ header input[type="search"] {
   border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--line);
-  aspect-ratio: 16 / 8;
+  aspect-ratio: 16 / 9;
   background: var(--surface);
 }
 
@@ -255,11 +255,12 @@ header input[type="search"] {
   flex-direction: column;
 }
 
+/* المساحة اللي ورا المنتج بالكامل تتماشى مع لون الموقع */
 .card-slider {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  background: var(--card, #17171d);
+  background: var(--bg);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -268,19 +269,18 @@ header input[type="search"] {
 }
 
 .card-slider.theme-light {
-  background: var(--card, #f7f7fa);
+  background: var(--bg);
 }
 
 .card-slider.theme-dark {
-  background: var(--card, #17171d);
+  background: var(--bg);
 }
 
 .card-img {
   display: none;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  padding: 8px;
+  object-fit: cover;
   cursor: pointer;
 }
 
@@ -365,7 +365,7 @@ header input[type="search"] {
   border-radius: 10px;
 }
 
-/* Floating WhatsApp */
+/* Floating WhatsApp (كما كانت) */
 .wa-fab {
   position: fixed;
   right: 14px;
@@ -374,12 +374,18 @@ header input[type="search"] {
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: #22c55e;
+  background: #25d366;
   color: #fff;
   display: grid;
   place-items: center;
   text-decoration: none;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.wa-fab svg {
+  width: 28px;
+  height: 28px;
+  display: block;
 }
 
 /* Bottom Navigation */
@@ -479,7 +485,7 @@ header input[type="search"] {
   width: 46px;
   height: 46px;
   border-radius: 10px;
-  object-fit: contain;
+  object-fit: cover;
   background: var(--surface);
   flex-shrink: 0;
 }
