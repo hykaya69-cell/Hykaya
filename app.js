@@ -14,7 +14,6 @@ function toggleTheme(){
   const cur=document.body.classList.contains("light")?"light":"dark";
   applyTheme(cur==="light"?"dark":"light");
 }
-
 function setNav(i){
   const nav=document.querySelector(".nav");
   if(nav)nav.style.setProperty("--nav-i",i);
@@ -85,7 +84,6 @@ function readSpecRows(containerId){
   });
   return specs;
 }
-
 function openSheet(id){
   if(id==="cartSheet")renderCart();
   if(id==="adminSheet"){
@@ -325,7 +323,6 @@ function renderHero(){
     heroTimer=setInterval(()=>goHero(heroIdx+1),3600);
   }
 }
-
 function addHeroSlide(){
   const title=(document.getElementById("hTitle")?.value||"").trim();
   const sub=(document.getElementById("hSub")?.value||"").trim();
@@ -808,21 +805,32 @@ function renderCatAdmin(){
   const box=document.getElementById("catAdminList");
   if(!box)return;
   const flat=flattenCatPaths(getCatTree());
-  box.innerHTML=flat.map(item=>`
-    <div class="cat-row" style="padding-right:${item.depth*14}px;flex-wrap:wrap">
-      <img class="cat-thumb" src="${getCatImgByKey(item.key)}" onerror="fixImg(this)">
-      <div style="flex:1;min-width:140px">
-        <b>${item.depth?"↳ ":""}${item.name} ${item.locked?"🔒":""}</b><br>
-        <small style="color:var(--muted);word-break:break-all">${item.key}</small>
+  box.innerHTML=flat.map(item=>{
+    const safeAttr=String(item.key).replace(/"/g,"&quot;");
+    return `
+      <div class="cat-row" data-cat-key="${safeAttr}" style="padding-right:${item.depth*14}px;flex-wrap:wrap">
+        <img class="cat-thumb" src="${getCatImgByKey(item.key)}" onerror="fixImg(this)">
+        <div style="flex:1;min-width:140px">
+          <b>${item.depth?"↳ ":""}${item.name} ${item.locked?"🔒":""}</b><br>
+          <small style="color:var(--muted);word-break:break-all">${item.key}</small>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button type="button" class="pri js-assign-btn" style="padding:5px 8px;border-radius:8px;font-size:12px">+ منتجات</button>
+          <button type="button" class="js-sub-btn" style="padding:5px 8px;border-radius:8px;font-size:12px">+ فرعي</button>
+          <button type="button" class="js-edit-btn" style="padding:5px 8px;border-radius:8px;font-size:12px">تعديل</button>
+          <button type="button" class="js-del-btn" style="background:#991b1b;color:#fff;border:none;padding:5px 8px;border-radius:8px;font-size:12px">حذف</button>
+        </div>
       </div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap">
-        <button type="button" class="pri" onclick="openAssignProducts('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 8px;border-radius:8px;font-size:12px">+ منتجات</button>
-        <button type="button" onclick="addQuickSubcategory('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 8px;border-radius:8px;font-size:12px">+ فرعي</button>
-        <button type="button" onclick="editCategoryNode('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 8px;border-radius:8px;font-size:12px">تعديل</button>
-        <button type="button" onclick="deleteCategoryNode('${item.key.replace(/'/g,"\\'")}')" style="background:#991b1b;color:#fff;border:none;padding:5px 8px;border-radius:8px;font-size:12px">حذف</button>
-      </div>
-    </div>
-  `).join("")||"<p>لا توجد أقسام</p>";
+    `;
+  }).join("")||"<p>لا توجد أقسام</p>";
+
+  box.querySelectorAll(".cat-row").forEach(row=>{
+    const k=row.getAttribute("data-cat-key")||"";
+    row.querySelector(".js-assign-btn")?.addEventListener("click",()=>openAssignProducts(k));
+    row.querySelector(".js-sub-btn")?.addEventListener("click",()=>addQuickSubcategory(k));
+    row.querySelector(".js-edit-btn")?.addEventListener("click",()=>editCategoryNode(k));
+    row.querySelector(".js-del-btn")?.addEventListener("click",()=>deleteCategoryNode(k));
+  });
 }
 
 function openAssignProducts(catKey){
