@@ -92,7 +92,14 @@
         <input id="eTitle" placeholder="اسم المنتج">
         <input id="ePrice" type="number" placeholder="السعر بالجنيه">
         <input id="eCat" list="catOptions" placeholder="المصنف (مثال: بلايستيشن / كفرات أذرعه بلايستيشن / كفرات أذرعه ps4)">
-        <textarea id="eImgs" rows="3" placeholder="روابط الصور (سطر لكل صورة أو مفصولة بفاصلة)"></textarea>
+        <div class="img-picker">
+          <div class="img-input-row">
+            <span class="img-prefix">images/</span>
+            <input id="eImgInput" placeholder="اسم الملف مثلاً: controller-ps4.png" onkeydown="if(event.key==='Enter'){event.preventDefault();addImgChip('edit')}">
+            <button type="button" class="pri img-add-btn" onclick="addImgChip('edit')">+</button>
+          </div>
+          <div id="eImgChips" class="img-chips"></div>
+        </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
           <input id="eBest" type="checkbox" style="width:auto"> ضمن الأكثر مبيعاً
         </label>
@@ -129,74 +136,104 @@
 
   <div id="adminSheet" class="backdrop" onclick="bgClose(event,'adminSheet')">
     <div class="sheet">
-      <h3>لوحة الإدارة</h3>
+      <div class="admin-head">
+        <h3 style="margin:0">لوحة الإدارة</h3>
+        <button type="button" onclick="closeSheet('adminSheet')" style="padding:6px 10px">إغلاق</button>
+      </div>
 
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-        <b>رقم واتساب الطلبات</b>
-        <div style="display:flex;gap:8px">
-          <input id="waInput" placeholder="2010xxxxxxxx">
-          <button class="pri" onclick="saveWA()">حفظ</button>
+      <div id="adminTabs" class="admin-tabs">
+        <button type="button" class="admin-tab active" data-tab="products" onclick="switchAdminTab('products')">المنتجات</button>
+        <button type="button" class="admin-tab" data-tab="cats" onclick="switchAdminTab('cats')">الأقسام</button>
+        <button type="button" class="admin-tab" data-tab="hero" onclick="switchAdminTab('hero')">الحصريات</button>
+        <button type="button" class="admin-tab" data-tab="wa" onclick="switchAdminTab('wa')">واتساب</button>
+        <button type="button" class="admin-tab" data-tab="export" onclick="switchAdminTab('export')">تصدير</button>
+      </div>
+
+      <div class="admin-panel active" data-panel="products">
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+          <b>إضافة منتج</b>
+          <input id="pTitle" placeholder="اسم المنتج">
+          <input id="pPrice" type="number" placeholder="السعر بالجنيه">
+          <input id="pCat" list="catOptions" placeholder="المصنف (مثال: بلايستيشن / كفرات أذرعه بلايستيشن / كفرات أذرعه ps4)">
+          <datalist id="catOptions"></datalist>
+          <div class="img-picker">
+            <div class="img-input-row">
+              <span class="img-prefix">images/</span>
+              <input id="pImgInput" placeholder="اسم الملف مثلاً: controller-ps4.png" onkeydown="if(event.key==='Enter'){event.preventDefault();addImgChip('add')}">
+              <button type="button" class="pri img-add-btn" onclick="addImgChip('add')">+</button>
+            </div>
+            <div id="pImgChips" class="img-chips"></div>
+          </div>
+          <div class="spec-box">
+            <b>المواصفات</b>
+            <div id="pSpecsRows" class="spec-rows"></div>
+            <button type="button" onclick="addSpecRow('pSpecsRows')">+ إضافة مواصفة</button>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
+            <input id="pBest" type="checkbox" style="width:auto"> ضمن الأكثر مبيعاً
+          </label>
+          <div style="display:flex;gap:8px">
+            <button class="pri" style="flex:1" onclick="addProd(true)">حفظ المنتج</button>
+            <button style="flex:1" onclick="addProd(false)">حفظ وإغلاق</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+          <b>إضافة جماعية</b>
+          <textarea id="pBulk" rows="3" placeholder="الاسم | السعر | بلايستيشن / كفرات أذرعه بلايستيشن / كفرات أذرعه ps4 | img1.png | img2.png"></textarea>
+          <button onclick="addBulk()">إضافة السطور</button>
+        </div>
+
+        <div>
+          <b>المنتجات (<span id="adminCount">0</span>)</b>
+          <div id="adminList"></div>
         </div>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-        <b>إضافة منتج</b>
-        <input id="pTitle" placeholder="اسم المنتج">
-        <input id="pPrice" type="number" placeholder="السعر بالجنيه">
-        <input id="pCat" list="catOptions" placeholder="المصنف (مثال: بلايستيشن / كفرات أذرعه بلايستيشن / كفرات أذرعه ps4)">
-        <datalist id="catOptions"></datalist>
-        <textarea id="pImg" rows="2" placeholder="روابط الصور (سطر لكل صورة أو مفصولة بفاصلة)"></textarea>
-        <div class="spec-box">
-          <b>المواصفات</b>
-          <div id="pSpecsRows" class="spec-rows"></div>
-          <button type="button" onclick="addSpecRow('pSpecsRows')">+ إضافة مواصفة</button>
-        </div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
-          <input id="pBest" type="checkbox" style="width:auto"> ضمن الأكثر مبيعاً
-        </label>
-        <div style="display:flex;gap:8px">
-          <button class="pri" style="flex:1" onclick="addProd(true)">حفظ المنتج</button>
-          <button style="flex:1" onclick="addProd(false)">حفظ وإغلاق</button>
+      <div class="admin-panel" data-panel="cats">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <b>باني الأقسام الشجري (تحكم كامل + نقل + قفل)</b>
+          <div id="catBuilder" class="cat-builder"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" onclick="addBuilderRoot()">+ قسم رئيسي</button>
+            <button type="button" class="pri" onclick="saveBuilderTree()">حفظ شجرة الأقسام</button>
+            <button type="button" onclick="syncTreeFromProducts()">مزامنة من المنتجات</button>
+          </div>
+          <div id="catAdminList"></div>
         </div>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-        <b>إضافة جماعية</b>
-        <textarea id="pBulk" rows="3" placeholder="الاسم | السعر | بلايستيشن / كفرات أذرعه بلايستيشن / كفرات أذرعه ps4 | رابط1 | رابط2"></textarea>
-        <button onclick="addBulk()">إضافة السطور</button>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-        <b>الحصريات (البانر)</b>
-        <input id="hTitle" placeholder="عنوان الحصرية">
-        <input id="hSub" placeholder="وصف مختصر">
-        <input id="hCat" list="catOptions" placeholder="المصنف المرتبط">
-        <input id="hImg" placeholder="مسار صورة البانر">
-        <button onclick="addHeroSlide()">إضافة حصرية</button>
-        <div id="heroAdminList"></div>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-        <b>باني الأقسام الشجري (تحكم كامل + نقل + قفل)</b>
-        <div id="catBuilder" class="cat-builder"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" onclick="addBuilderRoot()">+ قسم رئيسي</button>
-          <button type="button" class="pri" onclick="saveBuilderTree()">حفظ شجرة الأقسام</button>
-          <button type="button" onclick="syncTreeFromProducts()">مزامنة من المنتجات</button>
+      <div class="admin-panel" data-panel="hero">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <b>الحصريات (البانر)</b>
+          <input id="hTitle" placeholder="عنوان الحصرية">
+          <input id="hSub" placeholder="وصف مختصر">
+          <input id="hCat" list="catOptions" placeholder="المصنف المرتبط">
+          <div class="img-input-row">
+            <span class="img-prefix">images/</span>
+            <input id="hImg" placeholder="اسم صورة البانر مثلاً: ps4-slim.png">
+          </div>
+          <button onclick="addHeroSlide()">إضافة حصرية</button>
+          <div id="heroAdminList"></div>
         </div>
-        <div id="catAdminList"></div>
       </div>
 
-      <div style="margin-bottom:14px">
-        <b>المنتجات (<span id="adminCount">0</span>)</b>
-        <div id="adminList"></div>
+      <div class="admin-panel" data-panel="wa">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <b>رقم واتساب الطلبات</b>
+          <div style="display:flex;gap:8px">
+            <input id="waInput" placeholder="2010xxxxxxxx">
+            <button class="pri" onclick="saveWA()">حفظ</button>
+          </div>
+        </div>
       </div>
 
-      <div style="display:flex;flex-wrap:wrap;gap:8px">
-        <button type="button" class="pri" onclick="downloadProjectFile()">تحميل ملف المشروع (JSON)</button>
-        <button type="button" onclick="downloadJSON()">تحميل products.json</button>
-        <button type="button" onclick="resetSession()">تصفير الجلسة</button>
-        <button type="button" onclick="closeSheet('adminSheet')">إغلاق</button>
+      <div class="admin-panel" data-panel="export">
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button type="button" class="pri" onclick="downloadProjectFile()">تحميل ملف المشروع (JSON)</button>
+          <button type="button" onclick="downloadJSON()">تحميل products.json</button>
+          <button type="button" onclick="resetSession()">تصفير الجلسة</button>
+        </div>
       </div>
     </div>
   </div>
