@@ -13,7 +13,7 @@
 body.light {
   --bg: #f4f4f7;
   --surface: #ffffff;
-  --card: #ffffff;
+  --card: #f7f7fa;
   --text: #141419;
   --muted: #52525b;
   --line: rgba(0, 0, 0, 0.1);
@@ -258,7 +258,8 @@ header input[type="search"] {
 .card-slider {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
+  padding: 4px;
   background: transparent;
   overflow: hidden;
   display: flex;
@@ -272,6 +273,7 @@ header input[type="search"] {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transform: scale(1.08);
   background: transparent;
   cursor: pointer;
 }
@@ -357,7 +359,7 @@ header input[type="search"] {
   border-radius: 10px;
 }
 
-/* Floating WhatsApp (على الشمال كما كان) */
+/* Floating WhatsApp (على الشمال) */
 .wa-fab {
   position: fixed;
   left: 14px;
@@ -454,6 +456,158 @@ header input[type="search"] {
   padding: 16px;
 }
 
+/* قائمة المصنفات بعمودين (Sidebar + Main) */
+.cats-sheet-split {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  height: 82vh;
+  max-height: 82vh;
+  overflow: hidden;
+}
+
+.cats-split-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.cats-close-btn {
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.cats-split-body {
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cats-sidebar {
+  border-left: 1px solid var(--line);
+  background: var(--card);
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+.cats-side-item {
+  width: 100%;
+  text-align: right;
+  padding: 11px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-right: 3px solid transparent;
+  border-radius: 0;
+  line-height: 1.3;
+}
+
+.cats-side-item.active {
+  color: var(--text);
+  background: var(--surface);
+  border-right-color: var(--accent);
+}
+
+.cats-main {
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cats-banner {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  min-height: 120px;
+  background: linear-gradient(135deg, #270c10, #111115);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  color: #fff;
+}
+
+.cats-banner-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.cats-banner-info {
+  position: relative;
+  z-index: 1;
+}
+
+.cats-banner-info b {
+  display: block;
+  font-size: 17px;
+  margin-bottom: 3px;
+}
+
+.cats-banner-info span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.cats-banner-btn {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cats-sub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.cats-sub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cats-sub-chip {
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.cats-sub-chip:active {
+  background: var(--accent);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* Admin */
 .admin-head {
   display: flex;
   align-items: center;
