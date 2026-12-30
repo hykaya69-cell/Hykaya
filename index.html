@@ -14,10 +14,13 @@
         <img class="logo-img" src="./Hmm.jpg" alt="حكاية" onerror="fixImg(this)">
         <div>hykaya store</div>
       </div>
-      <button class="pri cart-btn" onclick="openSheet('cartSheet')">
-        <span class="cart-ico">🛒</span>
-        <span>السلة (<span id="cartCount">0</span>)</span>
-      </button>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button id="themeBtn" type="button" class="theme-btn" onclick="toggleTheme()" title="تبديل الوضع">☀️</button>
+        <button class="pri cart-btn" onclick="openSheet('cartSheet')">
+          <span class="cart-ico">🛒</span>
+          <span>السلة (<span id="cartCount">0</span>)</span>
+        </button>
+      </div>
     </div>
     <input id="q" type="search" placeholder="ابحث عن منتج أو مواصفات..." oninput="render()">
     <div id="catBar" class="cat-bar"></div>
@@ -103,7 +106,8 @@
     <div class="sheet">
       <h3 id="specsTitle">المواصفات</h3>
       <div style="display:flex;flex-direction:column;gap:8px">
-        <textarea id="editSpecsText" rows="5" placeholder="مثال:&#10;البطارية: 3600mAh&#10;البلوتوث: 5.3"></textarea>
+        <div id="editSpecsRows" class="spec-rows"></div>
+        <button type="button" onclick="addSpecRow('editSpecsRows')">+ إضافة مواصفة</button>
         <textarea id="editSpecsDesc" rows="3" placeholder="وصف المنتج..."></textarea>
         <button class="pri" onclick="saveProdSpecs()">حفظ المواصفات</button>
         <button onclick="closeSheet('specsSheet')">إلغاء</button>
@@ -130,7 +134,11 @@
         <input id="pCat" list="catOptions" placeholder="المصنف (مثال: بلايستيشن / كفرات أذرعه بلايستيشن / كفرات أذرعه ps4)">
         <datalist id="catOptions"></datalist>
         <textarea id="pImg" rows="2" placeholder="روابط الصور (سطر لكل صورة أو مفصولة بفاصلة)"></textarea>
-        <textarea id="pSpecs" rows="3" placeholder="المواصفات (مفتاح: قيمة في كل سطر)"></textarea>
+        <div class="spec-box">
+          <b>المواصفات</b>
+          <div id="pSpecsRows" class="spec-rows"></div>
+          <button type="button" onclick="addSpecRow('pSpecsRows')">+ إضافة مواصفة</button>
+        </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
           <input id="pBest" type="checkbox" style="width:auto"> ضمن الأكثر مبيعاً
         </label>
