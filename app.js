@@ -1,7 +1,19 @@
-const KEY="hykaya_v12",PIN="2026",DEFAULT_WA="201020020343",CAT_SEP=" / ";
+const KEY="hykaya_v12",THEME_KEY="hykaya_theme",PIN="2026",DEFAULT_WA="201020020343",CAT_SEP=" / ";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#141419"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
 let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catTree:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null,catDraftTree=[];
 const cardImgIdx={};
+
+function applyTheme(t){
+  const isLight=t==="light";
+  document.body.classList.toggle("light",isLight);
+  const btn=document.getElementById("themeBtn");
+  if(btn)btn.textContent=isLight?"🌙":"☀️";
+  localStorage.setItem(THEME_KEY,isLight?"light":"dark");
+}
+function toggleTheme(){
+  const cur=document.body.classList.contains("light")?"light":"dark";
+  applyTheme(cur==="light"?"dark":"light");
+}
 
 function setNav(i){
   const nav=document.querySelector(".nav");
@@ -34,21 +46,52 @@ function getProdPath(p){
   if(arr.length)return arr;
   return parseCatPath(p?.category);
 }
-function getProdRootCat(p){
-  const path=getProdPath(p);
-  return path[0]||"عام";
-}
 function isPathUnder(prodPath,selectedPath){
   if(!selectedPath.length)return true;
   if(prodPath.length<selectedPath.length)return false;
   return selectedPath.every((seg,i)=>prodPath[i]===seg);
 }
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(window._t);window._t=setTimeout(()=>t.style.display="none",1600)}
+
+function addSpecRow(containerId,key="",val=""){
+  const box=document.getElementById(containerId);
+  if(!box)return;
+  const row=document.createElement("div");
+  row.className="spec-row";
+  row.innerHTML=`
+    <input class="spec-k" placeholder="المواصفة (مثلاً: البطارية)" value="${String(key).replace(/"/g,"&quot;")}">
+    <span class="spec-sep">:</span>
+    <input class="spec-v" placeholder="القيمة (مثلاً: 3600mAh)" value="${String(val).replace(/"/g,"&quot;")}">
+    <button type="button" style="padding:6px 9px;background:#991b1b;color:#fff;border:none;border-radius:8px" onclick="this.parentElement.remove()">×</button>
+  `;
+  box.appendChild(row);
+}
+function setSpecRows(containerId,specsObj={}){
+  const box=document.getElementById(containerId);
+  if(!box)return;
+  box.innerHTML="";
+  const entries=Object.entries(specsObj||{});
+  if(entries.length)entries.forEach(([k,v])=>addSpecRow(containerId,k,v));
+  else addSpecRow(containerId,"","");
+}
+function readSpecRows(containerId){
+  const box=document.getElementById(containerId);
+  const specs={};
+  if(!box)return specs;
+  box.querySelectorAll(".spec-row").forEach(row=>{
+    const k=(row.querySelector(".spec-k")?.value||"").trim();
+    const v=(row.querySelector(".spec-v")?.value||"").trim();
+    if(k&&v)specs[k]=v;
+  });
+  return specs;
+}
+
 function openSheet(id){
   if(id==="cartSheet")renderCart();
   if(id==="adminSheet"){
     const waEl=document.getElementById("waInput");
     if(waEl)waEl.value=db.whatsapp||DEFAULT_WA;
+    if(!document.getElementById("pSpecsRows")?.children.length)setSpecRows("pSpecsRows",{});
     initCatDraft();
     renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
   }
@@ -163,6 +206,7 @@ function renderCatBar(){
 }
 
 async function init(){
+  applyTheme(localStorage.getItem(THEME_KEY)||"dark");
   try{const r=await fetch("./products.json?v="+Date.now(),{cache:"no-store"});if(r.ok)db=await r.json()}catch{}
   try{
     const saved=JSON.parse(localStorage.getItem(KEY)||"null");
@@ -173,6 +217,7 @@ async function init(){
   db.categories=flattenCatPaths(db.catTree).map(x=>x.key);
   document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
   setNav(0);
+  setSpecRows("pSpecsRows",{});
   renderCatBar();renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
 }
 function saveDB(){
@@ -367,7 +412,6 @@ function render(){
     const listImgs=imgs.length?imgs:[SVG];
     const idx=(cardImgIdx[p.id]||0)%listImgs.length;
     const multi=listImgs.length>1;
-    const rootCat=getProdRootCat(p);
     return `<article class="card">
       <div class="card-slider" data-id="${p.id}">
         ${listImgs.map((src,k)=>`<img class="card-img ${k===idx?"active":""}" src="${src}" onerror="fixImg(this)" onclick="openDetail(${p.id})">`).join("")}
@@ -378,7 +422,6 @@ function render(){
         `:""}
       </div>
       <div class="card-b">
-        <small>${rootCat}</small>
         <b>${p.title}</b>
         <div class="price">${Number(p.price).toLocaleString("ar-EG")} ج.م</div>
         <div class="foot"><button class="pri" onclick="addCart(${p.id})">أضف</button><button onclick="openDetail(${p.id})">المواصفات</button></div>
@@ -391,10 +434,9 @@ function openDetail(id){
   const imgs=parseImages(p.images);
   const gallery=(imgs.length?imgs:[SVG]).map(src=>`<img src="${src}" onerror="fixImg(this)" style="flex:0 0 88%;height:220px;object-fit:cover;border-radius:12px;scroll-snap-align:center">`).join("");
   const specEntries=Object.entries(p.specs||{}).filter(([,v])=>String(v||"").trim());
-  const catLabel=formatCatPath(getProdPath(p))||"عام";
   const rows=specEntries.length
     ? specEntries.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join("")
-    : `<div class="row"><span>القسم</span><b>${catLabel}</b></div><div class="row"><span>السعر</span><b>${Number(p.price||0).toLocaleString("ar-EG")} ج.م</b></div>`;
+    : `<div class="row"><span>السعر</span><b>${Number(p.price||0).toLocaleString("ar-EG")} ج.م</b></div>`;
   const desc=String(p.desc||"").trim();
   document.getElementById("detailBody").innerHTML=`
     <h3>${p.title}</h3>
@@ -783,13 +825,13 @@ function renderCatAdmin(){
 function addProd(keepOpen=true){
   const title=pTitle.value.trim(),price=Number(pPrice.value);
   if(!title||!price)return toast("أكمل الاسم والسعر");
-  const specs={};
-  pSpecs.value.split("\n").forEach(l=>{const[k,...r]=l.split(":");if(k&&r.length)specs[k.trim()]=r.join(":").trim()});
+  const specs=readSpecRows("pSpecsRows");
   const imgs=parseImages(pImg.value);
   const catPath=parseCatPath(pCat.value.trim()||"عام");
   const best=Boolean(document.getElementById("pBest")?.checked);
   db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category:formatCatPath(catPath),categoryPath:catPath,best,images:imgs.length?imgs:["images/golon-rx-bt89sq.jpg"],specs,desc:""});
-  pTitle.value="";pPrice.value="";pImg.value="";pSpecs.value="";
+  pTitle.value="";pPrice.value="";pImg.value="";
+  setSpecRows("pSpecsRows",{});
   if(document.getElementById("pBest"))document.getElementById("pBest").checked=false;
   saveDB();
   if(!keepOpen)closeSheet("adminSheet");
@@ -837,19 +879,14 @@ function editProdSpecs(id){
   if(!p)return;
   editingProdId=id;
   document.getElementById("specsTitle").textContent="مواصفات: "+p.title;
-  document.getElementById("editSpecsText").value=Object.entries(p.specs||{}).map(([k,v])=>`${k}: ${v}`).join("\n");
+  setSpecRows("editSpecsRows",p.specs||{});
   document.getElementById("editSpecsDesc").value=p.desc||"";
   openSheet("specsSheet");
 }
 function saveProdSpecs(){
   const p=(db.products||[]).find(x=>x.id===editingProdId);
   if(!p)return;
-  const specs={};
-  document.getElementById("editSpecsText").value.split("\n").forEach(l=>{
-    const[k,...r]=l.split(":");
-    if(k&&r.length)specs[k.trim()]=r.join(":").trim();
-  });
-  p.specs=specs;
+  p.specs=readSpecRows("editSpecsRows");
   p.desc=document.getElementById("editSpecsDesc").value.trim();
   saveDB();
   closeSheet("specsSheet");
