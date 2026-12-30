@@ -3,11 +3,55 @@ const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="ht
 let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catTree:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null,catDraftTree=[],assigningCatKey="",selectedAssignIds=new Set();
 const cardImgIdx={};
 
-function syncSliderTheme(){
+function stripBlackBg(img){
+  if(!img||!img.complete||!img.naturalWidth)return;
+  if(!img.dataset.origSrc)img.dataset.origSrc=img.currentSrc||img.src;
+  const isLight=document.body.classList.contains("light");
+  if(!isLight){
+    if(img.dataset.bgDone==="1"&&img.dataset.origSrc){
+      img.dataset.bgDone="0";
+      img.src=img.dataset.origSrc;
+    }
+    return;
+  }
+  if(img.dataset.bgDone==="1")return;
+  try{
+    const c=document.createElement("canvas");
+    const ctx=c.getContext("2d",{willReadFrequently:true});
+    const w=img.naturalWidth,h=img.naturalHeight;
+    if(w>1600||h>1600)return;
+    c.width=w;c.height=h;
+    ctx.drawImage(img,0,0,w,h);
+    const d=ctx.getImageData(0,0,w,h);
+    const px=d.data;
+    let changed=false;
+    for(let i=0;i<px.length;i+=4){
+      const r=px[i],g=px[i+1],b=px[i+2];
+      if(r<26&&g<26&&b<26&&Math.max(r,g,b)-Math.min(r,g,b)<14){
+        px[i+3]=0;
+        changed=true;
+      }
+    }
+    if(changed){
+      ctx.putImageData(d,0,0);
+      img.dataset.bgDone="1";
+      img.src=c.toDataURL("image/png");
+    }
+  }catch(_){}
+}
+
+function syncCardBg(){
   const isLight=document.body.classList.contains("light");
   document.querySelectorAll(".card-slider").forEach(slider=>{
     slider.classList.toggle("theme-light",isLight);
     slider.classList.toggle("theme-dark",!isLight);
+  });
+  document.querySelectorAll(".card-img").forEach(img=>{
+    if(isLight)stripBlackBg(img);
+    else if(img.dataset.bgDone==="1"&&img.dataset.origSrc){
+      img.dataset.bgDone="0";
+      img.src=img.dataset.origSrc;
+    }
   });
 }
 
@@ -17,7 +61,7 @@ function applyTheme(t){
   const btn=document.getElementById("themeBtn");
   if(btn)btn.textContent=isLight?"🌙":"☀️";
   localStorage.setItem(THEME_KEY,isLight?"light":"dark");
-  syncSliderTheme();
+  syncCardBg();
 }
 function toggleTheme(){
   const cur=document.body.classList.contains("light")?"light":"dark";
@@ -409,7 +453,7 @@ function slideCard(e,id,delta){
     el.classList.toggle("active",k===next);
   });
   slider.querySelectorAll(".card-dot").forEach((d,k)=>d.classList.toggle("active",k===next));
-  syncSliderTheme();
+  syncCardBg();
 }
 function render(){
   const q=(document.getElementById("q")?.value||"").trim().toLowerCase();
@@ -429,7 +473,7 @@ function render(){
     const multi=listImgs.length>1;
     return `<article class="card">
       <div class="card-slider ${isLight?"theme-light":"theme-dark"}" data-id="${p.id}" data-slide-idx="${idx}">
-        ${listImgs.map((src,k)=>`<img class="card-img ${k===idx?"active":""}" src="${src}" onerror="fixImg(this)" onclick="openDetail(${p.id})">`).join("")}
+        ${listImgs.map((src,k)=>`<img class="card-img ${k===idx?"active":""}" src="${src}" onload="stripBlackBg(this)" onerror="fixImg(this)" onclick="openDetail(${p.id})">`).join("")}
         ${multi?`
           <button class="card-nav prev" onclick="slideCard(event,${p.id},-1)">‹</button>
           <button class="card-nav next" onclick="slideCard(event,${p.id},1)">›</button>
@@ -443,11 +487,12 @@ function render(){
       </div>
     </article>`;
   }).join("")||"<p>لا توجد منتجات</p>";
+  syncCardBg();
 }
 function openDetail(id){
   const p=(db.products||[]).find(x=>x.id===id);if(!p)return;
   const imgs=parseImages(p.images);
-  const gallery=(imgs.length?imgs:[SVG]).map(src=>`<img src="${src}" onerror="fixImg(this)" style="flex:0 0 88%;height:220px;object-fit:contain;background:var(--card);border-radius:12px;scroll-snap-align:center">`).join("");
+  const gallery=(imgs.length?imgs:[SVG]).map(src=>`<img src="${src}" onload="stripBlackBg(this)" onerror="fixImg(this)" style="flex:0 0 88%;height:220px;object-fit:contain;background:transparent;border-radius:12px;scroll-snap-align:center">`).join("");
   const specEntries=Object.entries(p.specs||{}).filter(([,v])=>String(v||"").trim());
   const rows=specEntries.length
     ? specEntries.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join("")
