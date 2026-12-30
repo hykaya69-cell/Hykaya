@@ -3,12 +3,21 @@ const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="ht
 let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catTree:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null,catDraftTree=[],assigningCatKey="",selectedAssignIds=new Set();
 const cardImgIdx={};
 
+function syncSliderTheme(){
+  const isLight=document.body.classList.contains("light");
+  document.querySelectorAll(".card-slider").forEach(slider=>{
+    slider.classList.toggle("theme-light",isLight);
+    slider.classList.toggle("theme-dark",!isLight);
+  });
+}
+
 function applyTheme(t){
   const isLight=t==="light";
   document.body.classList.toggle("light",isLight);
   const btn=document.getElementById("themeBtn");
   if(btn)btn.textContent=isLight?"🌙":"☀️";
   localStorage.setItem(THEME_KEY,isLight?"light":"dark");
+  syncSliderTheme();
 }
 function toggleTheme(){
   const cur=document.body.classList.contains("light")?"light":"dark";
@@ -50,7 +59,7 @@ function isPathUnder(prodPath,selectedPath){
   if(prodPath.length<selectedPath.length)return false;
   return selectedPath.every((seg,i)=>prodPath[i]===seg);
 }
-function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(window._t);window._t=setTimeout(()=>t.style.display="none",1600)}
+function toast(m){const t=document.getElementById("toast");if(!t)return;t.textContent=m;t.style.display="block";clearTimeout(window._t);window._t=setTimeout(()=>t.style.display="none",1600)}
 
 function addSpecRow(containerId,key="",val=""){
   const box=document.getElementById(containerId);
@@ -93,10 +102,12 @@ function openSheet(id){
     initCatDraft();
     renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
   }
-  document.getElementById(id).classList.add("open");
+  const el=document.getElementById(id);
+  if(el)el.classList.add("open");
 }
 function closeSheet(id){
-  document.getElementById(id).classList.remove("open");
+  const el=document.getElementById(id);
+  if(el)el.classList.remove("open");
   if(id==="catsSheet"&&!cat)setNav(mode==="best"?2:0);
 }
 function bgClose(e,id){if(e.target.id===id)closeSheet(id)}
@@ -213,7 +224,8 @@ async function init(){
   db.whatsapp=normalizeWA(db.whatsapp);
   getCatTree();
   db.categories=flattenCatPaths(db.catTree).map(x=>x.key);
-  document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
+  const waLink=document.getElementById("waLink");
+  if(waLink)waLink.href="https://wa.me/"+db.whatsapp;
   setNav(0);
   setSpecRows("pSpecsRows",{});
   renderCatBar();renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
@@ -223,7 +235,8 @@ function saveDB(){
   getCatTree();
   db.categories=flattenCatPaths(db.catTree).map(x=>x.key);
   localStorage.setItem(KEY,JSON.stringify(db));
-  document.getElementById("waLink").href="https://wa.me/"+db.whatsapp;
+  const waLink=document.getElementById("waLink");
+  if(waLink)waLink.href="https://wa.me/"+db.whatsapp;
   renderCatBar();renderHero();render();renderCatOptions();renderHeroAdmin();renderCatAdmin();renderAdminList();
 }
 function saveWA(){
@@ -388,6 +401,7 @@ function slideCard(e,id,delta){
   cardImgIdx[id]=next;
   const slider=document.querySelector(`.card-slider[data-id="${id}"]`);
   if(!slider){render();return;}
+  slider.dataset.slideIdx=String(next);
   const slides=[...slider.querySelectorAll(".card-img")];
   slides.forEach((el,k)=>{
     el.classList.remove("prev-exit");
@@ -395,22 +409,26 @@ function slideCard(e,id,delta){
     el.classList.toggle("active",k===next);
   });
   slider.querySelectorAll(".card-dot").forEach((d,k)=>d.classList.toggle("active",k===next));
+  syncSliderTheme();
 }
 function render(){
-  const q=(document.getElementById("q").value||"").trim().toLowerCase();
+  const q=(document.getElementById("q")?.value||"").trim().toLowerCase();
   const selPath=parseCatPath(cat);
+  const isLight=document.body.classList.contains("light");
   const list=(db.products||[]).filter(p=>
     isPathUnder(getProdPath(p),selPath) &&
     (mode!=="best" || p.best || Number(p.sales||0)>0) &&
     (!q||(p.title+" "+formatCatPath(getProdPath(p))+" "+(p.desc||"")).toLowerCase().includes(q))
   );
-  document.getElementById("grid").innerHTML=list.map(p=>{
+  const grid=document.getElementById("grid");
+  if(!grid)return;
+  grid.innerHTML=list.map(p=>{
     const imgs=parseImages(p.images);
     const listImgs=imgs.length?imgs:[SVG];
     const idx=(cardImgIdx[p.id]||0)%listImgs.length;
     const multi=listImgs.length>1;
     return `<article class="card">
-      <div class="card-slider" data-id="${p.id}">
+      <div class="card-slider ${isLight?"theme-light":"theme-dark"}" data-id="${p.id}" data-slide-idx="${idx}">
         ${listImgs.map((src,k)=>`<img class="card-img ${k===idx?"active":""}" src="${src}" onerror="fixImg(this)" onclick="openDetail(${p.id})">`).join("")}
         ${multi?`
           <button class="card-nav prev" onclick="slideCard(event,${p.id},-1)">‹</button>
@@ -429,7 +447,7 @@ function render(){
 function openDetail(id){
   const p=(db.products||[]).find(x=>x.id===id);if(!p)return;
   const imgs=parseImages(p.images);
-  const gallery=(imgs.length?imgs:[SVG]).map(src=>`<img src="${src}" onerror="fixImg(this)" style="flex:0 0 88%;height:220px;object-fit:cover;border-radius:12px;scroll-snap-align:center">`).join("");
+  const gallery=(imgs.length?imgs:[SVG]).map(src=>`<img src="${src}" onerror="fixImg(this)" style="flex:0 0 88%;height:220px;object-fit:contain;background:var(--card);border-radius:12px;scroll-snap-align:center">`).join("");
   const specEntries=Object.entries(p.specs||{}).filter(([,v])=>String(v||"").trim());
   const rows=specEntries.length
     ? specEntries.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join("")
@@ -446,7 +464,8 @@ function openDetail(id){
 }
 function syncCartUI(){
   const totalQty=cart.reduce((s,x)=>s+x.qty,0);
-  document.getElementById("cartCount").textContent=totalQty;
+  const el=document.getElementById("cartCount");
+  if(el)el.textContent=totalQty;
 }
 function addCart(id){
   const i=cart.find(x=>x.id===id);
@@ -465,6 +484,7 @@ function changeQty(id,delta){
 }
 function renderCart(){
   const box=document.getElementById("cartBody");
+  if(!box)return;
   if(!cart.length){
     box.innerHTML='<p style="color:var(--muted)">السلة فارغة</p>';
     return;
