@@ -266,6 +266,8 @@ header input[type="search"] {
   align-items: center;
   justify-content: center;
   transition: background 0.25s ease;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
 }
 
 .card-img {
@@ -275,35 +277,17 @@ header input[type="search"] {
   object-fit: contain;
   transform: scale(1.08);
   background: transparent;
-  cursor: pointer;
+  cursor: grab;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.card-img:active {
+  cursor: grabbing;
 }
 
 .card-img.active {
   display: block;
-}
-
-.card-nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  display: grid;
-  place-items: center;
-  z-index: 2;
-}
-
-.card-nav.prev {
-  right: 6px;
-}
-
-.card-nav.next {
-  left: 6px;
 }
 
 .card-dots {
@@ -359,7 +343,7 @@ header input[type="search"] {
   border-radius: 10px;
 }
 
-/* Floating WhatsApp (على الشمال) */
+/* Floating WhatsApp */
 .wa-fab {
   position: fixed;
   left: 14px;
@@ -456,7 +440,7 @@ header input[type="search"] {
   padding: 16px;
 }
 
-/* قائمة المصنفات بعمودين (Sidebar + Main) */
+/* قائمة المصنفات بعمودين */
 .cats-sheet-split {
   padding: 0;
   display: flex;
