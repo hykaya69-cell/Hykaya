@@ -47,15 +47,9 @@
     "أدوات تصوير",
     "جيمنج",
     "بلايستيشن",
-    "بلايستيشن / كفرات أدرعة بلايستيشن",
-    "بلايستيشن / كفرات أدرعة بلايستيشن / كفرات أدرعه ps4",
+    "بلايستيشن / كفرات أدرعه بلايستيشن",
     "بلايستيشن / كفرات أدرعه ps5",
-    "بلايستيشن / أدرعة بلايستيشن",
-    "بلايستيشن / أدرعه ps3",
-    "بلايستيشن / أدرعه ps4",
-    "بلايستيشن / أدرعه ps5",
     "بلايستيشن / كفرات أدرعه ps4",
-    "بلايستيشن / كفرات أدرعه",
     "شنط",
     "باور بانك",
     "سماعات",
@@ -76,84 +70,73 @@
   "catTree": [
     {
       "name": "شواحن وكابلات",
+      "locked": false,
       "children": []
     },
     {
       "name": "صبات كهرباء",
+      "locked": false,
       "children": []
     },
     {
       "name": "صبات شحن",
+      "locked": false,
       "children": []
     },
     {
       "name": "الراديوهات",
+      "locked": false,
       "children": []
     },
     {
       "name": "أدوات تصوير",
+      "locked": false,
       "children": []
     },
     {
       "name": "جيمنج",
+      "locked": false,
       "children": []
     },
     {
       "name": "بلايستيشن",
+      "locked": true,
       "children": [
         {
-          "name": "كفرات أدرعة بلايستيشن",
-          "children": [
-            {
-              "name": "كفرات أدرعه ps4",
-              "children": []
-            }
-          ]
+          "name": "كفرات أدرعه بلايستيشن",
+          "locked": true,
+          "children": []
         },
         {
           "name": "كفرات أدرعه ps5",
-          "children": []
-        },
-        {
-          "name": "أدرعة بلايستيشن",
-          "children": []
-        },
-        {
-          "name": "أدرعه ps3",
-          "children": []
-        },
-        {
-          "name": "أدرعه ps4",
-          "children": []
-        },
-        {
-          "name": "أدرعه ps5",
+          "locked": true,
           "children": []
         },
         {
           "name": "كفرات أدرعه ps4",
-          "children": []
-        },
-        {
-          "name": "كفرات أدرعه",
+          "locked": true,
           "children": []
         }
       ]
     },
     {
       "name": "شنط",
+      "locked": false,
       "children": []
     },
     {
       "name": "باور بانك",
+      "locked": false,
       "children": []
     },
     {
       "name": "سماعات",
+      "locked": false,
       "children": []
     },
     {
       "name": "إكسسوارات",
+      "locked": false,
       "children": []
     }
   ]
