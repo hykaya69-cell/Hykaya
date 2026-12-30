@@ -57,10 +57,14 @@
     </button>
   </nav>
 
+  <!-- قائمة المصنفات بتقسيمة العمودين -->
   <div id="catsSheet" class="backdrop" onclick="bgClose(event,'catsSheet')">
-    <div class="sheet">
-      <div id="catsBody"></div>
-      <button style="width:100%;margin-top:12px" onclick="closeSheet('catsSheet')">إغلاق</button>
+    <div class="sheet cats-sheet-split">
+      <div class="cats-split-head">
+        <h3 style="margin:0">المصنفات</h3>
+        <button type="button" class="cats-close-btn" onclick="closeSheet('catsSheet')">إغلاق</button>
+      </div>
+      <div id="catsBody" class="cats-split-body"></div>
     </div>
   </div>
 
