@@ -1,4 +1,4 @@
-const KEY="hykaya_v11",PIN="2026",DEFAULT_WA="201020020343",CAT_SEP=" / ";
+const KEY="hykaya_v12",PIN="2026",DEFAULT_WA="201020020343",CAT_SEP=" / ";
 const SVG="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#141419"/><text x="300" y="210" text-anchor="middle" fill="#fff" font-size="34" font-family="Tahoma">hykaya store</text></svg>');
 let db={whatsapp:DEFAULT_WA,hero:[],categories:[],catTree:[],catImages:{},products:[]},cart=[],cat="",mode="all",taps=0,heroIdx=0,heroTimer=null,editingProdId=null,catDraftTree=[];
 const cardImgIdx={};
@@ -62,12 +62,25 @@ function bgClose(e,id){if(e.target.id===id)closeSheet(id)}
 function brandTap(){taps++;if(taps>=5){taps=0;if(prompt("الرقم السري")===PIN)openSheet("adminSheet")}}
 function fixImg(el){if(el.dataset.f)return;el.dataset.f=1;el.src=SVG}
 
+function sanitizeTree(nodes){
+  return (Array.isArray(nodes)?nodes:[])
+    .map(n=>({
+      name:String(n?.name||"").trim(),
+      locked:Boolean(n?.locked),
+      children:sanitizeTree(n?.children)
+    }))
+    .filter(n=>n.name);
+}
 function getCatTree(){
-  db.catTree=Array.isArray(db.catTree)?db.catTree:[];
+  db.catTree=sanitizeTree(db.catTree);
   db.catImages=db.catImages&&typeof db.catImages==="object"?db.catImages:{};
+  return db.catTree;
+}
+function syncTreeFromProducts(){
+  const tree=getCatTree();
   const seedPaths=[
     ...(Array.isArray(db.categories)?db.categories:[]),
-    ...Object.keys(db.catImages),
+    ...Object.keys(db.catImages||{}),
     ...(db.products||[]).map(p=>formatCatPath(getProdPath(p))),
     ...(db.hero||[]).map(h=>h?.cat||"")
   ].map(parseCatPath).filter(a=>a.length);
@@ -76,12 +89,15 @@ function getCatTree(){
     if(!pathArr.length)return;
     const[head,...rest]=pathArr;
     let node=nodes.find(n=>n.name===head);
-    if(!node){node={name:head,children:[]};nodes.push(node)}
+    if(!node){node={name:head,locked:false,children:[]};nodes.push(node)}
     node.children=Array.isArray(node.children)?node.children:[];
     if(rest.length)ensureNode(node.children,rest);
   };
-  seedPaths.forEach(p=>ensureNode(db.catTree,p));
-  return db.catTree;
+  seedPaths.forEach(p=>ensureNode(tree,p));
+  db.catTree=sanitizeTree(tree);
+  saveDB();
+  initCatDraft();
+  toast("تمت مزامنة الأقسام من المنتجات");
 }
 function getNodesAtPath(pathKey=""){
   const tree=getCatTree();
@@ -97,7 +113,7 @@ function flattenCatPaths(nodes=db.catTree,prefix=[]){
   const out=[];
   for(const n of nodes){
     const next=[...prefix,n.name];
-    out.push({path:next,key:formatCatPath(next),name:n.name,depth:prefix.length});
+    out.push({path:next,key:formatCatPath(next),name:n.name,depth:prefix.length,locked:Boolean(n.locked)});
     if(n.children?.length)out.push(...flattenCatPaths(n.children,next));
   }
   return out;
@@ -449,6 +465,7 @@ function cloneCatTree(nodes){
     name:String(n?.name||""),
     img:String(n?.img||""),
     showImg:Boolean(n?.img),
+    locked:Boolean(n?.locked),
     children:cloneCatTree(n?.children)
   }));
 }
@@ -464,11 +481,11 @@ function syncDraftImagesFromDB(nodes,prefix=[]){
 function initCatDraft(){
   const tree=cloneCatTree(getCatTree());
   syncDraftImagesFromDB(tree);
-  catDraftTree=tree.length?tree:[{name:"",img:"",showImg:false,children:[]}];
+  catDraftTree=tree.length?tree:[{name:"",img:"",showImg:false,locked:false,children:[]}];
   renderCatBuilder();
 }
 function addBuilderRoot(){
-  catDraftTree.push({name:"",img:"",showImg:false,children:[]});
+  catDraftTree.push({name:"",img:"",showImg:false,locked:false,children:[]});
   renderCatBuilder();
 }
 function getBuilderNode(pathIdx){
@@ -481,7 +498,7 @@ function addBuilderChild(pathStr){
   const hit=getBuilderNode(pathIdx);
   if(!hit)return;
   hit.node.children=hit.node.children||[];
-  hit.node.children.push({name:"",img:"",showImg:false,children:[]});
+  hit.node.children.push({name:"",img:"",showImg:false,locked:false,children:[]});
   renderCatBuilder();
 }
 function addBuilderSibling(pathStr){
@@ -490,11 +507,20 @@ function addBuilderSibling(pathStr){
   const idx=pathIdx[pathIdx.length-1];
   const arr=parentIdx.length?getBuilderNode(parentIdx)?.node?.children:catDraftTree;
   if(!arr)return;
-  arr.splice(idx+1,0,{name:"",img:"",showImg:false,children:[]});
+  arr.splice(idx+1,0,{name:"",img:"",showImg:false,locked:false,children:[]});
   renderCatBuilder();
 }
+function toggleBuilderLock(pathStr){
+  const pathIdx=pathStr?pathStr.split(",").map(Number):[];
+  const hit=getBuilderNode(pathIdx);
+  if(!hit)return;
+  if(!hit.node.locked&&!String(hit.node.name||"").trim())return toast("اكتب اسم الفرع الأول");
+  hit.node.locked=!hit.node.locked;
+  renderCatBuilder();
+  toast(hit.node.locked?"تم قفل وتثبيت الفرع":"تم فك قفل الفرع");
+}
 function toggleBuilderImg(pathStr){
-  const pathIdx=pathStr.split(",").map(Number);
+  const pathIdx=pathStr?pathStr.split(",").map(Number):[];
   const hit=getBuilderNode(pathIdx);
   if(!hit)return;
   hit.node.showImg=!hit.node.showImg;
@@ -507,7 +533,7 @@ function removeBuilderNode(pathStr){
   const arr=parentIdx.length?getBuilderNode(parentIdx)?.node?.children:catDraftTree;
   if(!arr)return;
   arr.splice(idx,1);
-  if(!catDraftTree.length)catDraftTree=[{name:"",img:"",showImg:false,children:[]}];
+  if(!catDraftTree.length)catDraftTree=[{name:"",img:"",showImg:false,locked:false,children:[]}];
   renderCatBuilder();
 }
 function updateBuilderField(pathStr,field,val){
@@ -521,12 +547,14 @@ function renderBuilderNodes(nodes,prefix=[]){
     const pStr=path.join(",");
     const safeName=String(n.name||"").replace(/"/g,"&quot;");
     const safeImg=String(n.img||"").replace(/"/g,"&quot;");
+    const lockCls=n.locked?"locked":"";
     return `
-      <div class="cb-node">
+      <div class="cb-node ${lockCls}">
         <div class="cb-row">
-          <input value="${safeName}" placeholder="${prefix.length?"قسم فرعي":"قسم رئيسي"}" oninput="updateBuilderField('${pStr}','name',this.value)">
+          <input value="${safeName}" ${n.locked?"disabled":""} placeholder="${prefix.length?"قسم فرعي":"قسم رئيسي"}" oninput="updateBuilderField('${pStr}','name',this.value)">
           <button type="button" class="cb-btn sub" onclick="addBuilderChild('${pStr}')">+ فرعي</button>
           <button type="button" class="cb-btn sib" onclick="addBuilderSibling('${pStr}')">+ داخل الفرعي</button>
+          <button type="button" class="cb-btn lock ${n.locked?"on":""}" onclick="toggleBuilderLock('${pStr}')">${n.locked?"🔒 مقفول":"💾 حفظ وقفل"}</button>
           <button type="button" class="cb-btn" onclick="toggleBuilderImg('${pStr}')" title="صورة القسم">🖼</button>
           <button type="button" class="cb-btn" style="background:#991b1b;color:#fff;border:none" onclick="removeBuilderNode('${pStr}')">×</button>
         </div>
@@ -554,9 +582,14 @@ function cleanDraftTree(nodes,prefix=[],imgOut={}){
     const key=formatCatPath(path);
     const img=String(n?.img||"").trim();
     if(img)imgOut[key]=img;
+    const locked=Boolean(n?.locked);
     const existing=out.find(x=>x.name===name);
-    if(existing)existing.children=[...(existing.children||[]),...children];
-    else out.push({name,children});
+    if(existing){
+      existing.locked=existing.locked||locked;
+      existing.children=[...(existing.children||[]),...children];
+    }else{
+      out.push({name,locked,children});
+    }
   }
   return out;
 }
@@ -577,14 +610,14 @@ function addQuickSubcategory(parentKey){
   const attach=(nodes,depth=0)=>{
     if(depth===parentPath.length-1){
       const target=(nodes||[]).find(n=>n.name===parentPath[depth]);
-      if(target){target.children=target.children||[];target.children.push({name:"",img:"",showImg:false,children:[]});return true;}
+      if(target){target.children=target.children||[];target.children.push({name:"",img:"",showImg:false,locked:false,children:[]});return true;}
     }
     for(const n of (nodes||[])){
       if(n.name===parentPath[depth]&&attach(n.children||[],depth+1))return true;
     }
     return false;
   };
-  if(!attach(catDraftTree))catDraftTree.push({name:parentPath.slice(-1)[0]||"",img:"",showImg:false,children:[{name:"",img:"",showImg:false,children:[]}]});
+  if(!attach(catDraftTree))catDraftTree.push({name:parentPath.slice(-1)[0]||"",img:"",showImg:false,locked:false,children:[{name:"",img:"",showImg:false,locked:false,children:[]}]});
   renderCatBuilder();
   document.getElementById("catBuilder")?.scrollIntoView({behavior:"smooth",block:"center"});
 }
@@ -606,7 +639,7 @@ function editCategoryNode(oldKey){
   if(!found)return;
   const newName=(prompt("اسم القسم:",found.node.name)||"").trim();
   if(!newName)return;
-  const newParentRaw=prompt("مسار القسم الأب (اتركه فارغاً لرئيسي، مثال: بلايستيشن / أذرع):",oldPath.slice(0,-1).join(" / "));
+  const newParentRaw=prompt("مسار القسم الأب (اتركه فارغاً لرئيسي، مثال: بلايستيشن / أذرعة بلايستيشن):",oldPath.slice(0,-1).join(" / "));
   if(newParentRaw===null)return;
   const newParentPath=parseCatPath(newParentRaw);
   const curImg=(db.catImages||{})[oldKey]||"";
@@ -620,13 +653,13 @@ function editCategoryNode(oldKey){
   let cur=tree;
   for(let i=0;i<targetPath.length-1;i++){
     let pNode=cur.find(x=>x.name===targetPath[i]);
-    if(!pNode){pNode={name:targetPath[i],children:[]};cur.push(pNode)}
+    if(!pNode){pNode={name:targetPath[i],locked:false,children:[]};cur.push(pNode)}
     pNode.children=Array.isArray(pNode.children)?pNode.children:[];
     cur=pNode.children;
   }
   const existing=cur.find(x=>x.name===newName);
   if(existing)existing.children=[...(existing.children||[]),...(found.node.children||[])];
-  else cur.push({name:newName,children:found.node.children||[]});
+  else cur.push({name:newName,locked:Boolean(found.node.locked),children:found.node.children||[]});
 
   db.catImages=db.catImages||{};
   delete db.catImages[oldKey];
@@ -684,7 +717,7 @@ function renderCatAdmin(){
     <div class="cat-row" style="padding-right:${item.depth*14}px">
       <img class="cat-thumb" src="${getCatImgByKey(item.key)}" onerror="fixImg(this)">
       <div style="flex:1;min-width:0">
-        <b>${item.depth?"↳ ":""}${item.name}</b><br>
+        <b>${item.depth?"↳ ":""}${item.name} ${item.locked?"🔒":""}</b><br>
         <small style="color:var(--muted);word-break:break-all">${item.key}</small>
       </div>
       <button type="button" onclick="addQuickSubcategory('${item.key.replace(/'/g,"\\'")}')" style="padding:5px 8px;border-radius:8px">+ فرعي</button>
