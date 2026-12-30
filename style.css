@@ -60,7 +60,7 @@ button.wa{background:#15803d;color:#fff;border-color:#15803d}
 .card-dot.active{width:15px;background:#ef4444;box-shadow:0 0 8px rgba(239,68,68,.7)}
 
 .card-b{padding:10px;display:flex;flex-direction:column;gap:5px;flex:1}
-.card-b small{color:var(--muted)}
+.card-b small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .price{color:#f87171;font-weight:700;margin-top:auto}
 .foot{display:flex;gap:6px;margin-top:6px}
 .foot button{flex:1;padding:7px 6px;font-size:12px}
