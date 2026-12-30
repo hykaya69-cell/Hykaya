@@ -115,6 +115,18 @@
     </div>
   </div>
 
+  <div id="assignProdSheet" class="backdrop" onclick="bgClose(event,'assignProdSheet')">
+    <div class="sheet">
+      <h3 id="assignCatTitle">إضافة منتجات للمصنف</h3>
+      <input id="assignSearch" type="search" placeholder="ابحث باسم المنتج..." oninput="renderAssignProdList()" style="margin-bottom:10px">
+      <div id="assignProdList"></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button type="button" class="pri" style="flex:1" onclick="saveAssignProducts()">حفظ الربط</button>
+        <button type="button" onclick="closeSheet('assignProdSheet')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
   <div id="adminSheet" class="backdrop" onclick="bgClose(event,'adminSheet')">
     <div class="sheet">
       <h3>لوحة الإدارة</h3>
