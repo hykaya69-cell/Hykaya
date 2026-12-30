@@ -76,10 +76,12 @@ button.wa{background:#15803d;color:#fff;border-color:#15803d}
 .cat-thumb{width:46px;height:46px;border-radius:12px;object-fit:cover;background:#111115;flex-shrink:0;border:1px solid var(--line)}
 
 .cat-builder{display:flex;flex-direction:column;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:10px}
-.cb-node{border-right:2px solid rgba(220,38,38,.45);padding-right:10px;display:flex;flex-direction:column;gap:6px}
-.cb-row{display:flex;gap:6px;align-items:center}
-.cb-row input{padding:7px 10px;font-size:13px;flex:1}
-.cb-btn{padding:6px 9px;font-size:12px;border-radius:9px;white-space:nowrap}
+.cb-node{border-right:2.5px solid rgba(220,38,38,.6);padding-right:10px;display:flex;flex-direction:column;gap:6px;position:relative}
+.cb-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.cb-row input{padding:7px 9px;font-size:13px;flex:1 1 120px;min-width:0}
+.cb-btn{padding:6px 8px;font-size:11px;border-radius:9px;white-space:nowrap}
+.cb-btn.sub{background:rgba(220,38,38,.18);border-color:rgba(248,113,113,.45);color:#fecaca}
+.cb-btn.sib{background:rgba(217,119,6,.18);border-color:rgba(251,191,36,.45);color:#fde68a}
 .cb-children{display:flex;flex-direction:column;gap:6px;margin-top:2px}
 
 .qty-box{display:flex;align-items:center;gap:6px}
