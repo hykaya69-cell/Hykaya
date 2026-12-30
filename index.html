@@ -88,7 +88,7 @@
       <div style="display:flex;flex-direction:column;gap:8px">
         <input id="eTitle" placeholder="اسم المنتج">
         <input id="ePrice" type="number" placeholder="السعر بالجنيه">
-        <input id="eCat" list="catOptions" placeholder="المصنف (مثال: بلايستيشن / أذرعة بلايستيشن / أذرعه ps4)">
+        <input id="eCat" list="catOptions" placeholder="المصنف (مثال: بلايستيشن / كفرات أذرعه بلايستيشن / كفرات أذرعه ps4)">
         <textarea id="eImgs" rows="3" placeholder="روابط الصور (سطر لكل صورة أو مفصولة بفاصلة)"></textarea>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
           <input id="eBest" type="checkbox" style="width:auto"> ضمن الأكثر مبيعاً
@@ -127,7 +127,7 @@
         <b>إضافة منتج</b>
         <input id="pTitle" placeholder="اسم المنتج">
         <input id="pPrice" type="number" placeholder="السعر بالجنيه">
-        <input id="pCat" list="catOptions" placeholder="المصنف (مثال: بلايستيشن / أذرعة بلايستيشن / أذرعه ps4)">
+        <input id="pCat" list="catOptions" placeholder="المصنف (مثال: بلايستيشن / كفرات أذرعه بلايستيشن / كفرات أذرعه ps4)">
         <datalist id="catOptions"></datalist>
         <textarea id="pImg" rows="2" placeholder="روابط الصور (سطر لكل صورة أو مفصولة بفاصلة)"></textarea>
         <textarea id="pSpecs" rows="3" placeholder="المواصفات (مفتاح: قيمة في كل سطر)"></textarea>
@@ -142,7 +142,7 @@
 
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
         <b>إضافة جماعية</b>
-        <textarea id="pBulk" rows="3" placeholder="الاسم | السعر | بلايستيشن / أذرعة بلايستيشن / أذرعه ps4 | رابط1 | رابط2"></textarea>
+        <textarea id="pBulk" rows="3" placeholder="الاسم | السعر | بلايستيشن / كفرات أذرعه بلايستيشن / كفرات أذرعه ps4 | رابط1 | رابط2"></textarea>
         <button onclick="addBulk()">إضافة السطور</button>
       </div>
 
@@ -157,7 +157,7 @@
       </div>
 
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-        <b>باني الأقسام الشجري (تحكم كامل + قفل الفروع)</b>
+        <b>باني الأقسام الشجري (تحكم كامل + نقل + قفل)</b>
         <div id="catBuilder" class="cat-builder"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" onclick="addBuilderRoot()">+ قسم رئيسي</button>
