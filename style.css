@@ -255,12 +255,12 @@ header input[type="search"] {
   flex-direction: column;
 }
 
-/* المساحة اللي ورا المنتج بالكامل تتماشى مع لون الموقع */
+/* صندوق شفاف يأخذ لون الكارت/الموقع بالكامل */
 .card-slider {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  background: var(--bg);
+  background: transparent;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -268,19 +268,12 @@ header input[type="search"] {
   transition: background 0.25s ease;
 }
 
-.card-slider.theme-light {
-  background: var(--bg);
-}
-
-.card-slider.theme-dark {
-  background: var(--bg);
-}
-
 .card-img {
   display: none;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: transparent;
   cursor: pointer;
 }
 
@@ -365,7 +358,7 @@ header input[type="search"] {
   border-radius: 10px;
 }
 
-/* Floating WhatsApp (كما كانت) */
+/* Floating WhatsApp */
 .wa-fab {
   position: fixed;
   right: 14px;
