@@ -422,6 +422,7 @@ function cloneCatTree(nodes){
   return (Array.isArray(nodes)?nodes:[]).map(n=>({
     name:String(n?.name||""),
     img:String(n?.img||""),
+    showImg:Boolean(n?.img),
     children:cloneCatTree(n?.children)
   }));
 }
@@ -430,18 +431,18 @@ function syncDraftImagesFromDB(nodes,prefix=[]){
   (nodes||[]).forEach(n=>{
     const path=[...prefix,String(n.name||"").trim()].filter(Boolean);
     const key=formatCatPath(path);
-    if(!n.img&&map[key])n.img=map[key];
+    if(!n.img&&map[key]){n.img=map[key];n.showImg=true;}
     syncDraftImagesFromDB(n.children,path);
   });
 }
 function initCatDraft(){
   const tree=cloneCatTree(getCatTree());
   syncDraftImagesFromDB(tree);
-  catDraftTree=tree.length?tree:[{name:"",img:"",children:[]}];
+  catDraftTree=tree.length?tree:[{name:"",img:"",showImg:false,children:[]}];
   renderCatBuilder();
 }
 function addBuilderRoot(){
-  catDraftTree.push({name:"",img:"",children:[]});
+  catDraftTree.push({name:"",img:"",showImg:false,children:[]});
   renderCatBuilder();
 }
 function getBuilderNode(pathIdx){
@@ -454,7 +455,23 @@ function addBuilderChild(pathStr){
   const hit=getBuilderNode(pathIdx);
   if(!hit)return;
   hit.node.children=hit.node.children||[];
-  hit.node.children.push({name:"",img:"",children:[]});
+  hit.node.children.push({name:"",img:"",showImg:false,children:[]});
+  renderCatBuilder();
+}
+function addBuilderSibling(pathStr){
+  const pathIdx=pathStr?pathStr.split(",").map(Number):[];
+  const parentIdx=pathIdx.slice(0,-1);
+  const idx=pathIdx[pathIdx.length-1];
+  const arr=parentIdx.length?getBuilderNode(parentIdx)?.node?.children:catDraftTree;
+  if(!arr)return;
+  arr.splice(idx+1,0,{name:"",img:"",showImg:false,children:[]});
+  renderCatBuilder();
+}
+function toggleBuilderImg(pathStr){
+  const pathIdx=pathStr.split(",").map(Number);
+  const hit=getBuilderNode(pathIdx);
+  if(!hit)return;
+  hit.node.showImg=!hit.node.showImg;
   renderCatBuilder();
 }
 function removeBuilderNode(pathStr){
@@ -464,7 +481,7 @@ function removeBuilderNode(pathStr){
   const arr=parentIdx.length?getBuilderNode(parentIdx)?.node?.children:catDraftTree;
   if(!arr)return;
   arr.splice(idx,1);
-  if(!catDraftTree.length)catDraftTree=[{name:"",img:"",children:[]}];
+  if(!catDraftTree.length)catDraftTree=[{name:"",img:"",showImg:false,children:[]}];
   renderCatBuilder();
 }
 function updateBuilderField(pathStr,field,val){
@@ -482,10 +499,12 @@ function renderBuilderNodes(nodes,prefix=[]){
       <div class="cb-node">
         <div class="cb-row">
           <input value="${safeName}" placeholder="${prefix.length?"قسم فرعي":"قسم رئيسي"}" oninput="updateBuilderField('${pStr}','name',this.value)">
-          <button type="button" class="cb-btn" onclick="addBuilderChild('${pStr}')">+ فرعي</button>
+          <button type="button" class="cb-btn sub" onclick="addBuilderChild('${pStr}')">+ فرعي</button>
+          <button type="button" class="cb-btn sib" onclick="addBuilderSibling('${pStr}')">+ داخل الفرعي</button>
+          <button type="button" class="cb-btn" onclick="toggleBuilderImg('${pStr}')" title="صورة القسم">🖼</button>
           <button type="button" class="cb-btn" style="background:#991b1b;color:#fff;border:none" onclick="removeBuilderNode('${pStr}')">×</button>
         </div>
-        <input value="${safeImg}" placeholder="صورة القسم (اختياري)" style="padding:6px 9px;font-size:12px" oninput="updateBuilderField('${pStr}','img',this.value)">
+        ${n.showImg?`<input value="${safeImg}" placeholder="صورة القسم (اختياري)" style="padding:6px 9px;font-size:12px" oninput="updateBuilderField('${pStr}','img',this.value)">`:""}
         <div class="cb-children">${renderBuilderNodes(n.children||[],path)}</div>
       </div>
     `;
@@ -522,7 +541,7 @@ function saveBuilderTree(){
   db.catImages=imgMap;
   saveDB();
   initCatDraft();
-  toast("تم حفظ كل الأقسام (الإدارة لسه مفتوحة)");
+  toast("تم حفظ شجرة الأقسام (الإدارة لسه مفتوحة)");
 }
 function addQuickSubcategory(parentKey){
   if(document.getElementById("adminSheet")&&!document.getElementById("adminSheet").classList.contains("open")){
@@ -532,14 +551,14 @@ function addQuickSubcategory(parentKey){
   const attach=(nodes,depth=0)=>{
     if(depth===parentPath.length-1){
       const target=(nodes||[]).find(n=>n.name===parentPath[depth]);
-      if(target){target.children=target.children||[];target.children.push({name:"",img:"",children:[]});return true;}
+      if(target){target.children=target.children||[];target.children.push({name:"",img:"",showImg:false,children:[]});return true;}
     }
     for(const n of (nodes||[])){
       if(n.name===parentPath[depth]&&attach(n.children||[],depth+1))return true;
     }
     return false;
   };
-  if(!attach(catDraftTree))catDraftTree.push({name:parentPath.slice(-1)[0]||"",img:"",children:[{name:"",img:"",children:[]}]});
+  if(!attach(catDraftTree))catDraftTree.push({name:parentPath.slice(-1)[0]||"",img:"",showImg:false,children:[{name:"",img:"",showImg:false,children:[]}]});
   renderCatBuilder();
   document.getElementById("catBuilder")?.scrollIntoView({behavior:"smooth",block:"center"});
 }
