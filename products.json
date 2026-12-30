@@ -1,7 +1,35 @@
 {
   "whatsapp": "201020020343",
-  "hero": [],
+  "hero": [
+    {
+      "title": "ps4 slim",
+      "sub": "عرض علي أجهزة ps4لفتره محدوده",
+      "cat": "بلايستيشن/PlayStation 4",
+      "img": "images/ps4slim3.jpg"
+    }
+  ],
   "products": [
+    {
+      "id": 1798605069381,
+      "title": "Ps4 slim",
+      "price": 12500,
+      "category": "بلايستيشن / PlayStation 4",
+      "categoryPath": [
+        "بلايستيشن",
+        "PlayStation 4"
+      ],
+      "best": true,
+      "images": [
+        "images/ps4slim1.jpg",
+        "images/ps4slim2.jpg"
+      ],
+      "specs": {
+        "الحاله": "كسر زيرو🔥",
+        "المساحه": "500G",
+        "الملحقات": "2دراع+كابل الباور +كابلHDMI+وصلة شحن للأدرعه +2جرابات للأدرعه+باقة الألعاب"
+      },
+      "desc": ""
+    },
     {
       "id": 1798604091811,
       "title": "كفر دراع ps5",
@@ -388,6 +416,7 @@
     "بلايستيشن / كفرات أدرعة بلايستيشن",
     "بلايستيشن / كفرات أدرعة بلايستيشن / كفرات أدرعه ps4",
     "بلايستيشن / كفرات أدرعة بلايستيشن / كفرات أدرعه ps5",
+    "بلايستيشن / PlayStation 4",
     "شنط",
     "باور بانك",
     "سماعات",
@@ -465,6 +494,12 @@
               "children": []
             }
           ]
+        },
+        {
+          "name": "PlayStation 4",
+          "locked": false,
+          "collapsed": false,
+          "children": []
         }
       ]
     },
