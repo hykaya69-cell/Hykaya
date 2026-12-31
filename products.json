@@ -10,8 +10,27 @@
   ],
   "products": [
     {
+      "id": 1798714632927,
+      "title": "دراع ps3",
+      "price": 360,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps3",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps3"
+      ],
+      "best": true,
+      "images": [
+        "images/controller31.PNG",
+        "images/controller32.PNG",
+        "images/controller33.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
       "id": 1798679734329,
-      "title": "دراع ps5",
+      "title": "دراع ps5 أصلي",
       "price": 4500,
       "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps5",
       "categoryPath": [
@@ -30,7 +49,7 @@
     },
     {
       "id": 1798679565459,
-      "title": "دراع ps5",
+      "title": "دراع ps5 أصلي",
       "price": 4500,
       "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps5",
       "categoryPath": [
@@ -49,7 +68,7 @@
     },
     {
       "id": 1798679463052,
-      "title": "دراع ps5",
+      "title": "دراع ps5 أصلي",
       "price": 4500,
       "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps5",
       "categoryPath": [
