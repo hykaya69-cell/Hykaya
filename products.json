@@ -10,6 +10,139 @@
   ],
   "products": [
     {
+      "id": 1798724178487,
+      "title": "دراع ps3",
+      "price": 360,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps3",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps3"
+      ],
+      "best": true,
+      "images": [
+        "images/controller31.PNG",
+        "images/controller32.PNG",
+        "images/controller33.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
+      "id": 1798724059661,
+      "title": "دراع ps5 أصلي",
+      "price": 4500,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps5",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps5"
+      ],
+      "best": false,
+      "images": [
+        "images/controller57.PNG",
+        "images/controller58.PNG",
+        "images/controller59.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
+      "id": 1798724016804,
+      "title": "دراع ps5 أصلي",
+      "price": 4500,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps5",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps5"
+      ],
+      "best": false,
+      "images": [
+        "images/controller54.PNG",
+        "images/controller55.PNG",
+        "images/controller56.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
+      "id": 1798723973374,
+      "title": "دراع ps5 أصلي",
+      "price": 4500,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps5",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps5"
+      ],
+      "best": true,
+      "images": [
+        "images/controller51.PNG",
+        "images/controller52.PNG",
+        "images/controller53.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
+      "id": 1798723873400,
+      "title": "دراع ps4",
+      "price": 650,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps4",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps4"
+      ],
+      "best": true,
+      "images": [
+        "images/controller47.PNG",
+        "images/controller48.PNG",
+        "images/controller49.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
+      "id": 1798723804581,
+      "title": "دراع ps4",
+      "price": 650,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps4",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps4"
+      ],
+      "best": false,
+      "images": [
+        "images/controller44.PNG",
+        "images/controller45.PNG",
+        "images/controller46.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
+      "id": 1798723758724,
+      "title": "دراع ps4",
+      "price": 650,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps4",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps4"
+      ],
+      "best": true,
+      "images": [
+        "images/controller41.PNG",
+        "images/controller42.PNG",
+        "images/controller43.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
       "id": 1798721823043,
       "title": "جهاز ps4 pro",
       "price": 16500,
