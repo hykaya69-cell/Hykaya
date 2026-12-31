@@ -57,7 +57,6 @@
     </button>
   </nav>
 
-  <!-- قائمة المصنفات بتقسيمة العمودين -->
   <div id="catsSheet" class="backdrop" onclick="bgClose(event,'catsSheet')">
     <div class="sheet cats-sheet-split">
       <div class="cats-split-head">
@@ -104,6 +103,14 @@
           </div>
           <div id="eImgChips" class="img-chips"></div>
         </div>
+
+        <div class="spec-box">
+          <b>المواصفات</b>
+          <div id="editSpecsRows" class="spec-rows"></div>
+          <button type="button" onclick="addSpecRow('editSpecsRows')">+ إضافة مواصفة</button>
+        </div>
+        <textarea id="editSpecsDesc" rows="3" placeholder="وصف المنتج..."></textarea>
+
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
           <input id="eBest" type="checkbox" style="width:auto"> ضمن الأكثر مبيعاً
         </label>
