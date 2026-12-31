@@ -1156,13 +1156,52 @@ function deleteProd(id){
   saveDB();
   toast("اتحذف");
 }
+function moveProd(id,dir){
+  const list=db.products||[];
+  const i=list.findIndex(x=>x.id===id);
+  if(i===-1)return;
+  const j=i+dir;
+  if(j<0||j>=list.length)return;
+  const tmp=list[i];list[i]=list[j];list[j]=tmp;
+  saveDB();
+  toast(dir<0?"تم رفع المنتج لأعلى":"تم إنزال المنتج لأسفل");
+}
+function moveProdToIndex(id,targetPos){
+  const list=db.products||[];
+  const from=list.findIndex(x=>x.id===id);
+  if(from===-1)return;
+  const n=Number(targetPos);
+  if(!Number.isFinite(n))return;
+  const to=Math.max(0,Math.min(list.length-1,Math.round(n)-1));
+  if(from===to)return;
+  const [item]=list.splice(from,1);
+  list.splice(to,0,item);
+  saveDB();
+  toast("تم نقل المنتج للمرتبة "+(to+1));
+}
 function renderAdminList(){
   const list=Array.isArray(db.products)?db.products:[];
   const cnt=document.getElementById("adminCount");
   const box=document.getElementById("adminList");
   if(cnt)cnt.textContent=list.length;
   if(!box)return;
-  box.innerHTML=list.map(p=>`<div class="row" style="gap:8px;align-items:center"><img class="cat-thumb" src="${getProdThumb(p)}" onerror="fixImg(this)"><div style="flex:1;min-width:0"><b>${p.title}</b><br><small style="color:var(--muted)">${formatCatPath(getProdPath(p))||"عام"} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div><button onclick="openEditProd(${p.id})" style="padding:6px 9px;border-radius:8px">تعديل</button><button onclick="toggleBest(${p.id})" style="padding:6px 8px;border-radius:8px;background:${p.best?'#b91c1c':'#23232d'};color:#fff;border:none">${p.best?'★ مميز':'☆ مميز'}</button><button onclick="editProdSpecs(${p.id})" style="padding:6px 9px;border-radius:8px">مواصفات</button><button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`).join("")||"<p>لا توجد منتجات</p>";
+  box.innerHTML=list.map((p,i)=>`
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:3px">
+        <button type="button" onclick="moveProd(${p.id},-1)" ${i===0?"disabled":""} style="padding:3px 7px;border-radius:7px;font-size:11px">↑</button>
+        <button type="button" onclick="moveProd(${p.id},1)" ${i===list.length-1?"disabled":""} style="padding:3px 7px;border-radius:7px;font-size:11px">↓</button>
+      </div>
+      <input type="number" min="1" max="${list.length}" value="${i+1}" title="ترتيب المنتج" onchange="moveProdToIndex(${p.id},this.value)" style="width:54px;padding:6px;text-align:center;border-radius:8px;font-size:12px">
+      <img class="cat-thumb" src="${getProdThumb(p)}" onerror="fixImg(this)">
+      <div style="flex:1;min-width:130px"><b>${p.title}</b><br><small style="color:var(--muted)">${formatCatPath(getProdPath(p))||"عام"} — ${Number(p.price).toLocaleString("ar-EG")} ج.م</small></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button onclick="openEditProd(${p.id})" style="padding:6px 9px;border-radius:8px">تعديل</button>
+        <button onclick="toggleBest(${p.id})" style="padding:6px 8px;border-radius:8px;background:${p.best?'#b91c1c':'#23232d'};color:#fff;border:none">${p.best?'★ مميز':'☆ مميز'}</button>
+        <button onclick="editProdSpecs(${p.id})" style="padding:6px 9px;border-radius:8px">مواصفات</button>
+        <button onclick="deleteProd(${p.id})" style="background:#991b1b;color:#fff;border:none;padding:6px 10px;border-radius:8px">حذف</button>
+      </div>
+    </div>
+  `).join("")||"<p>لا توجد منتجات</p>";
 }
 async function resetSession(){
   localStorage.removeItem(KEY);
