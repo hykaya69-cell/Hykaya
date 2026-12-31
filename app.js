@@ -473,9 +473,11 @@ function renderHeroAdmin(){
 function slideCardTo(id,delta){
   const p=(db.products||[]).find(x=>x.id===id);if(!p)return;
   const imgs=parseImages(p.images);
-  if(imgs.length<=1)return;
-  const cur=cardImgIdx[id]||0;
-  const next=((cur+delta)%imgs.length+imgs.length)%imgs.length;
+  const len=imgs.length;
+  if(len<=1)return;
+  const cur=((cardImgIdx[id]||0)%len+len)%len;
+  const step=delta>=0?1:-1;
+  const next=(cur+step+len)%len;
   cardImgIdx[id]=next;
   const slider=document.querySelector(`.card-slider[data-id="${id}"]`);
   if(!slider){render();return;}
@@ -489,6 +491,7 @@ function slideCardTo(id,delta){
     if(active&&el.dataset.src&&el.src!==el.dataset.src){
       el.src=el.dataset.src;
     }
+    el.style.transform="scale(1.08)";
   });
   slider.querySelectorAll(".card-dot").forEach((d,k)=>d.classList.toggle("active",k===next));
   syncCardBg();
@@ -499,32 +502,41 @@ function bindCardSwipes(){
     if(!id)return;
     slider.onpointerdown=e=>{
       if(e.pointerType==="mouse"&&e.button!==0)return;
-      cardSwipeState[id]={startX:e.clientX,startY:e.clientY,moved:false,pointerId:e.pointerId};
+      if(cardSwipeState[id]?.locked)return;
+      cardSwipeState[id]={startX:e.clientX,startY:e.clientY,moved:false,swiped:false,pointerId:e.pointerId,locked:false};
       try{slider.setPointerCapture(e.pointerId)}catch{}
     };
     slider.onpointermove=e=>{
       const st=cardSwipeState[id];
-      if(!st||st.pointerId!==e.pointerId)return;
+      if(!st||st.pointerId!==e.pointerId||st.locked)return;
       const dx=e.clientX-st.startX,dy=e.clientY-st.startY;
-      if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){
+      if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.2){
         st.moved=true;
         const activeImg=slider.querySelector(".card-img.active");
         if(activeImg){
-          const shift=Math.max(-24,Math.min(24,dx*0.25));
+          const shift=Math.max(-22,Math.min(22,dx*0.22));
           activeImg.style.transform=`translateX(${shift}px) scale(1.08)`;
         }
       }
     };
     const finishSwipe=e=>{
       const st=cardSwipeState[id];
-      if(!st)return;
+      if(!st||st.pointerId!==e.pointerId)return;
+      st.locked=true;
       const activeImg=slider.querySelector(".card-img.active");
       if(activeImg)activeImg.style.transform="scale(1.08)";
       const dx=(e.clientX??st.startX)-st.startX,dy=(e.clientY??st.startY)-st.startY;
+      try{
+        if(slider.hasPointerCapture&&slider.hasPointerCapture(e.pointerId)){
+          slider.releasePointerCapture(e.pointerId);
+        }
+      }catch{}
+      const shouldSlide=e.type==="pointerup"&&!st.swiped&&Math.abs(dx)>38&&Math.abs(dx)>Math.abs(dy)*1.2;
+      const shouldOpen=e.type==="pointerup"&&!st.moved;
       delete cardSwipeState[id];
-      if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)){
+      if(shouldSlide){
         slideCardTo(id,dx<0?1:-1);
-      }else if(!st.moved){
+      }else if(shouldOpen){
         openDetail(id);
       }
     };
@@ -1063,6 +1075,9 @@ function openEditProd(id){
   editImgsDraft=parseImages(p.images).map(withImagesPrefix);
   if(document.getElementById("eImgInput"))document.getElementById("eImgInput").value="";
   renderImgChips("edit");
+  setSpecRows("eSpecsRows",p.specs||{});
+  const descEl=document.getElementById("eSpecsDesc");
+  if(descEl)descEl.value=p.desc||"";
   document.getElementById("eBest").checked=Boolean(p.best);
   openSheet("editProdSheet");
 }
@@ -1080,11 +1095,14 @@ function saveProdEdit(){
   p.categoryPath=catPath;
   p.category=formatCatPath(catPath);
   p.images=imgs.length?imgs:p.images||[SVG];
+  p.specs=readSpecRows("eSpecsRows");
+  const descEl=document.getElementById("eSpecsDesc");
+  if(descEl)p.desc=descEl.value.trim();
   p.best=Boolean(document.getElementById("eBest").checked);
   cardImgIdx[p.id]=0;
   saveDB();
   closeSheet("editProdSheet");
-  toast("تم تعديل المنتج");
+  toast("تم تعديل المنتج والمواصفات");
 }
 function toggleBest(id){
   const p=(db.products||[]).find(x=>x.id===id);
