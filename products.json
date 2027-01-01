@@ -10,6 +10,166 @@
   ],
   "products": [
     {
+      "id": 1798827138993,
+      "title": "chargingdock ps4",
+      "price": 390,
+      "category": "بلايستيشن / شواحن أدرعه / Charging Dock for ps4",
+      "categoryPath": [
+        "بلايستيشن",
+        "شواحن أدرعه",
+        "Charging Dock for ps4"
+      ],
+      "best": true,
+      "images": [
+        "images/chargingdockps44.PNG",
+        "images/chargingdockps45.PNG",
+        "images/chargingdockps46.PNG"
+      ],
+      "specs": {
+        "الماركه": "DOBE",
+        "التوافق": "ps4",
+        "العدد": "زراعين",
+        "الطاقه": "7V 1.5A فأعلى",
+        "العبوه": "قاعدة الشحن+وصلة الشحن"
+      },
+      "desc": "قاعدة شحن مزدوجة من DEADSKULL لأذرع PS4 بشحن سريع (2-2.5 ساعات) وإضاءة RGB، وتحتاج محول 7v بتيار 1.5A أو أعلى (الأذرع غير مشمولة)"
+    },
+    {
+      "id": 1798826790454,
+      "title": "3chargingdock ps4",
+      "price": 360,
+      "category": "بلايستيشن / شواحن أدرعه / Charging Dock for ps4",
+      "categoryPath": [
+        "بلايستيشن",
+        "شواحن أدرعه",
+        "Charging Dock for ps4"
+      ],
+      "best": false,
+      "images": [
+        "images/chargingdockps41.PNG",
+        "images/chargingdockps42.PNG",
+        "images/chargingdockps43.JPEG"
+      ],
+      "specs": {
+        "الماركه": "DEADSKULL",
+        "التوافق": "ps4",
+        "العدد": "ذراعين",
+        "الطاقه": "5V 1.2A فأعلى",
+        "العبوه": "قاعدة الشحن+وصلة الشحن"
+      },
+      "desc": "قاعدة شحن مزدوجة من DEADSKULL لأذرع PS4 بشحن سريع (2-3 ساعات) وإضاءة RGB، وتحتاج محول 5V بتيار 1.2A أو أعلى (الأذرع غير مشمولة)"
+    },
+    {
+      "id": 1798825750322,
+      "title": "chargingdock ps4",
+      "price": 460,
+      "category": "بلايستيشن / شواحن أدرعه / Charging Dock for ps4",
+      "categoryPath": [
+        "بلايستيشن",
+        "شواحن أدرعه",
+        "Charging Dock for ps4"
+      ],
+      "best": true,
+      "images": [
+        "images/chargingdockps4.JPEG",
+        "images/chargingdockps48.PNG"
+      ],
+      "specs": {
+        "الماركه": "DOPE",
+        "التوافق": "PS4",
+        "العدد": "ذراعين",
+        "المؤشر": "LED",
+        "العبوه": "قاعدة الشحن+وصلة شحن",
+        "سرعة الشحن": "1h_1.5h"
+      },
+      "desc": "قاعدة شحن مزدوجة من DOBE لأذرع PS4 لشحن ذراعين في نفس الوقت مع شحن سريع ومؤشر LED (الأذرع غير مشمولة)"
+    },
+    {
+      "id": 1798825008282,
+      "title": "دراع ps2",
+      "price": 220,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps2",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps2"
+      ],
+      "best": false,
+      "images": [
+        "images/controllerps24.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
+      "id": 1798824970684,
+      "title": "دراع ps2",
+      "price": 220,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps2",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps2"
+      ],
+      "best": false,
+      "images": [
+        "images/controllerps23.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
+      "id": 1798824950299,
+      "title": "دراع ps2",
+      "price": 220,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps2",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps2"
+      ],
+      "best": false,
+      "images": [
+        "images/controllerps22.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
+      "id": 1798824929090,
+      "title": "دراع ps2",
+      "price": 220,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps2",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps2"
+      ],
+      "best": false,
+      "images": [
+        "images/controllerps21.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
+      "id": 1798824872406,
+      "title": "دراع ps2",
+      "price": 220,
+      "category": "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps2",
+      "categoryPath": [
+        "بلايستيشن",
+        "أدرعة تحكم بلايستيشن",
+        "controller ps2"
+      ],
+      "best": true,
+      "images": [
+        "images/controllerps2.PNG"
+      ],
+      "specs": {},
+      "desc": ""
+    },
+    {
       "id": 1798724178487,
       "title": "دراع ps3",
       "price": 360,
@@ -585,8 +745,11 @@
     "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps4",
     "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps5",
     "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps3",
-    "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps3 / controller ps3",
+    "بلايستيشن / أدرعة تحكم بلايستيشن / controller ps2",
     "بلايستيشن / PlayStation 5",
+    "بلايستيشن / شواحن أدرعه",
+    "بلايستيشن / شواحن أدرعه / Charging Dock for ps4",
+    "بلايستيشن / شواحن أدرعه / Charging Dock for ps5",
     "شنط",
     "باور بانك",
     "سماعات",
@@ -692,14 +855,13 @@
               "name": "controller ps3",
               "locked": false,
               "collapsed": false,
-              "children": [
-                {
-                  "name": "controller ps3",
-                  "locked": false,
-                  "collapsed": false,
-                  "children": []
-                }
-              ]
+              "children": []
+            },
+            {
+              "name": "controller ps2",
+              "locked": false,
+              "collapsed": false,
+              "children": []
             }
           ]
         },
@@ -708,6 +870,25 @@
           "locked": false,
           "collapsed": false,
           "children": []
+        },
+        {
+          "name": "شواحن أدرعه",
+          "locked": true,
+          "collapsed": false,
+          "children": [
+            {
+              "name": "Charging Dock for ps4",
+              "locked": true,
+              "collapsed": false,
+              "children": []
+            },
+            {
+              "name": "Charging Dock for ps5",
+              "locked": true,
+              "collapsed": false,
+              "children": []
+            }
+          ]
         }
       ]
     },
