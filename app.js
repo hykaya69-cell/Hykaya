@@ -14,6 +14,11 @@ function withImagesPrefix(raw){
 function stripImagesPrefix(raw){
   return String(raw||"").trim().replace(/^images\//i,"");
 }
+function toAbsoluteImgUrl(raw){
+  const s=withImagesPrefix(raw);
+  if(!s||s.startsWith("data:"))return "";
+  try{return new URL(s,location.href).href;}catch{return s;}
+}
 function renderImgChips(modeType){
   const isEdit=modeType==="edit";
   const arr=isEdit?editImgsDraft:addImgsDraft;
@@ -57,7 +62,7 @@ function syncCardBg(){
 }
 
 function applyTheme(t){
-  const isLight=t==="light";
+  const isLight=t!=="dark";
   document.body.classList.toggle("light",isLight);
   const btn=document.getElementById("themeBtn");
   if(btn)btn.textContent=isLight?"🌙":"☀️";
@@ -262,7 +267,7 @@ function renderCatBar(){
 }
 
 async function init(){
-  applyTheme(localStorage.getItem(THEME_KEY)||"dark");
+  applyTheme(localStorage.getItem(THEME_KEY)||"light");
   try{const r=await fetch("./products.json?v="+Date.now(),{cache:"no-store"});if(r.ok)db=await r.json()}catch{}
   try{
     const saved=JSON.parse(localStorage.getItem(KEY)||"null");
@@ -650,7 +655,12 @@ function renderCart(){
 function sendWA(){
   if(!cart.length)return toast("السلة فارغة");
   const wa=normalizeWA(db.whatsapp);
-  const lines=cart.map(i=>{const p=db.products.find(x=>x.id===i.id);return p?`- ${p.title} × ${i.qty}`:""});
+  const lines=cart.map(i=>{
+    const p=db.products.find(x=>x.id===i.id);
+    if(!p)return "";
+    const imgUrl=toAbsoluteImgUrl(getProdThumb(p));
+    return imgUrl?`- ${p.title} × ${i.qty}\n  صورة: ${imgUrl}`:`- ${p.title} × ${i.qty}`;
+  }).filter(Boolean);
   const msg=["طلب - hykaya store","الاسم: "+cName.value,"العنوان: "+cAddr.value,"الهاتف: "+cPhone.value,...lines].join("\n");
   open("https://wa.me/"+wa+"?text="+encodeURIComponent(msg),"_blank");
 }
