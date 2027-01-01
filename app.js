@@ -1052,11 +1052,13 @@ function addProd(keepOpen=true){
   const pending=(document.getElementById("pImgInput")?.value||"").split(/[\n,|]+/).map(withImagesPrefix).filter(Boolean);
   const imgs=[...addImgsDraft,...pending].filter((v,i,a)=>a.indexOf(v)===i);
   const specs=readSpecRows("pSpecsRows");
+  const desc=(document.getElementById("pDesc")?.value||"").trim();
   const catPath=parseCatPath(pCat.value.trim()||"عام");
   const best=Boolean(document.getElementById("pBest")?.checked);
-  db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category:formatCatPath(catPath),categoryPath:catPath,best,images:imgs.length?imgs:["images/golon-rx-bt89sq.png"],specs,desc:""});
+  db.products.unshift({id:Date.now()+Math.floor(Math.random()*99),title,price,category:formatCatPath(catPath),categoryPath:catPath,best,images:imgs.length?imgs:["images/golon-rx-bt89sq.png"],specs,desc});
   pTitle.value="";pPrice.value="";
   if(document.getElementById("pImgInput"))document.getElementById("pImgInput").value="";
+  if(document.getElementById("pDesc"))document.getElementById("pDesc").value="";
   addImgsDraft=[];
   renderImgChips("add");
   setSpecRows("pSpecsRows",{});
