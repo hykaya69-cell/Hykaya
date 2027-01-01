@@ -10,6 +10,28 @@
   ],
   "products": [
     {
+      "id": 1798829755421,
+      "title": "Changing dock ps5",
+      "price": 550,
+      "category": "بلايستيشن / شواحن أدرعه / Charging Dock for ps5",
+      "categoryPath": [
+        "بلايستيشن",
+        "شواحن أدرعه",
+        "Charging Dock for ps5"
+      ],
+      "best": false,
+      "images": [
+        "images/Ccc.png",
+        "images/Cc.png"
+      ],
+      "specs": {
+        "النوع": "قاعدة شحن مزدوجة",
+        "التوافق": "أذرع PS5",
+        "المؤشر": "إضاءة LED"
+      },
+      "desc": "قاعدة شحن مزدوجة من OIVO لأذرع تحكم PS5، تشحن ذراعين معاً بسرعة وأمان بتصميم عمودي موفر للمساحة ومؤشر إضاءة LED."
+    },
+    {
       "id": 1798827138993,
       "title": "chargingdock ps4",
       "price": 390,
